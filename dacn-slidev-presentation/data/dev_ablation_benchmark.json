@@ -1,0 +1,22 @@
+{
+  "ablation_pr_auc": [
+    {"model": "T0-last (Đúng thứ tự)", "value": 57.00},
+    {"model": "T0-agg (Đúng thứ tự)", "value": 74.84},
+    {"model": "B3-GRU (Đúng thứ tự)", "value": 78.27},
+    {"model": "B3-GRU (Xáo trộn)", "value": 74.23}
+  ],
+  "benchmark_fps": [
+    {"stage": "B0 (YOLO@960)", "fps": 41.43},
+    {"stage": "B1 (Bộ lọc)", "fps": 42.39},
+    {"stage": "B2 (ByteTrack)", "fps": 33.67},
+    {"stage": "T0-last (E3)", "fps": 36.09},
+    {"stage": "B3-GRU (E3)", "fps": 31.81},
+    {"stage": "Primary Fusion", "fps": 20.65}
+  ],
+  "fp_sources_cohort_c": [
+    {"config": "E3_B3_TimeAware", "detrac": 1533, "tad": 88},
+    {"config": "B2 Motion", "detrac": 1456, "tad": 89},
+    {"config": "Primary F0_AND", "detrac": 765, "tad": 35},
+    {"config": "Secondary F3", "detrac": 362, "tad": 23}
+  ]
+}

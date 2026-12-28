@@ -97,6 +97,28 @@
         "20230818_acci-bg_1.mp4"
       ],
       "note": "24small public train/normal members,259.67MiB raw. New14train,3val,4reserve,3excluded; source grouping before predictions. No whole ZIP downloaded."
+    },
+    {
+      "id": "so_tad_public_research_probe_v1",
+      "source_url": "https://huggingface.co/datasets/cccccxy/so-tad",
+      "revision": "6b11c79731309da5cb39f4c18a8a86697b3f7ad5",
+      "download_script": "scripts/maintenance/inspect_so_tad_probe.py",
+      "raw_directory": "data_raw/so_tad/public_probe_v1",
+      "manifests": [
+        "outputs/data_audits/v057_post_e4_research_audit/so_tad_media_probe.json",
+        "outputs/data_audits/v057_post_e4_research_audit/so_tad_media_probe_round2.json"
+      ],
+      "members": [
+        "train/85.mp4",
+        "train/150.mp4",
+        "train/646.mp4",
+        "train/698.mp4",
+        "train/148.mp4",
+        "train/155.mp4",
+        "train/131.mp4"
+      ],
+      "checked_at": "2026-12-07T10:20:03.889234+07:00",
+      "note": "Seven bounded Range/CRC/full-decode research probes, consumed for source feasibility only, not a train/val/test release. Do not download entire 27GB archive; source keyframes are not yet certified first-visible-contact/pair GT. Completed reports are immutable; recovery on a new machine requires a newly reserved audit version."
     }
   ],
   "assets": [

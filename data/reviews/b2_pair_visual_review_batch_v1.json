@@ -1,0 +1,1683 @@
+{
+  "schema_version": 1,
+  "decisions": [
+    {
+      "video": "1_F0r7KVJ1k_00",
+      "raw_video_id": "1_F0r7KVJ1k_00",
+      "video_sha256": "bbf1b0e3498665a9cd37ca1cfae80d3ae9881c44f6694921b35eb45eb0a6b1d8",
+      "cache_sha256": "e5297ad0d4e284faa9b2a78df4f694c0ac4ce386842c86a56bc9cf714c9cf129",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        6
+      ],
+      "reviewed_frames": [
+        160,
+        160
+      ],
+      "original_onset_frame": 160,
+      "original_impact_timestamp_s": 6.4,
+      "actual_impact_frame": 146,
+      "actual_impact_timestamp_s": 5.84,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": [
+        1,
+        20
+      ],
+      "pseudo_label_match": false,
+      "pseudo_label_comparison": "pair_mismatch",
+      "camera_group": "ACCIDENT:1_F0r7KVJ1k_00"
+    },
+    {
+      "video": "9fKAb-gGLRM_0_00",
+      "raw_video_id": "9fKAb-gGLRM_0_00",
+      "video_sha256": "b4757ca96f923230bd0d0032c96ec6a43866fe7a9502ea0d9642054cd049c8c1",
+      "cache_sha256": "5608c42ddbad13a216db4c54b2bd6a3252c726874072063cf00585abfcbd42b9",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        34,
+        43
+      ],
+      "reviewed_frames": [
+        161,
+        161
+      ],
+      "original_onset_frame": 161,
+      "original_impact_timestamp_s": 7.7,
+      "actual_impact_frame": 161,
+      "actual_impact_timestamp_s": 7.7,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        34,
+        43
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "ACCIDENT:9fKAb-gGLRM"
+    },
+    {
+      "video": "CkI203kbHQ8_11_00",
+      "raw_video_id": "CkI203kbHQ8_11_00",
+      "video_sha256": "638cf4e9d0428381afdff4f56ee893e105abff222f8f244153aeeb92e0cae68b",
+      "cache_sha256": "cb770dd24da17561fb3d681f539d0af597924593cbbb9519633222f6527d90de",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        4
+      ],
+      "reviewed_frames": [
+        12,
+        12
+      ],
+      "original_onset_frame": 12,
+      "original_impact_timestamp_s": 0.48,
+      "actual_impact_frame": 8,
+      "actual_impact_timestamp_s": 0.32,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": [
+        2,
+        4
+      ],
+      "pseudo_label_match": false,
+      "pseudo_label_comparison": "pair_mismatch",
+      "camera_group": "ACCIDENT:CkI203kbHQ8"
+    },
+    {
+      "video": "N6zJ2inqJn0_0_00",
+      "raw_video_id": "N6zJ2inqJn0_0_00",
+      "video_sha256": "7bd5c6133a10964f865609ba14906f680e695f4e5ab5c324a2c46e45d8fc4bf1",
+      "cache_sha256": "c70f9728eda5ce713be245a647dea6b04d96067ceb8479f1980f309c2d4b748e",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        133,
+        174
+      ],
+      "reviewed_frames": [
+        168,
+        168
+      ],
+      "original_onset_frame": 168,
+      "original_impact_timestamp_s": 6.7401,
+      "actual_impact_frame": 168,
+      "actual_impact_timestamp_s": 6.7401,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        133,
+        174
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "ACCIDENT:N6zJ2inqJn0"
+    },
+    {
+      "video": "bSZkOI7eF8k_1_00",
+      "raw_video_id": "bSZkOI7eF8k_1_00",
+      "video_sha256": "a880752c745bf6bbbad22484a744126ad93ace4628e74ae6a0dd77b63276aafb",
+      "cache_sha256": "a8843853dd71f8d096029a34bcd86314783f985ed47ffe6f52045582a367973f",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        2
+      ],
+      "reviewed_frames": [
+        103,
+        103
+      ],
+      "original_onset_frame": 103,
+      "original_impact_timestamp_s": 3.4333,
+      "actual_impact_frame": 103,
+      "actual_impact_timestamp_s": 3.4333,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        1,
+        2
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "ACCIDENT:bSZkOI7eF8k"
+    },
+    {
+      "video": "hSt-aJwZqsY_2_00",
+      "raw_video_id": "hSt-aJwZqsY_2_00",
+      "video_sha256": "192366df30cb9d00ed5ded52a02929974d784fd5d4466ab5495e76fe5caef750",
+      "cache_sha256": "6fd2b3a59dea8b29e2cf208c9e5c6bba8662a929f2710fa69dddd6bb099e7d12",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        38,
+        39
+      ],
+      "reviewed_frames": [
+        81,
+        81
+      ],
+      "original_onset_frame": 81,
+      "original_impact_timestamp_s": 2.7,
+      "actual_impact_frame": 81,
+      "actual_impact_timestamp_s": 2.7,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        38,
+        39
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "ACCIDENT:hSt-aJwZqsY"
+    },
+    {
+      "video": "pA6q7Q2EQrw_20_00",
+      "raw_video_id": "pA6q7Q2EQrw_20_00",
+      "video_sha256": "ffb0c4266d4b90574cb8e1089b8fc07e0d1a752ee6bde7198d8c7d412bc6e3e1",
+      "cache_sha256": "e0c752741565f17e812b6f10ecbf0da73060a39d01d17d303c84ee60f11bab54",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        9
+      ],
+      "reviewed_frames": [
+        21,
+        21
+      ],
+      "original_onset_frame": 21,
+      "original_impact_timestamp_s": 1.0667,
+      "actual_impact_frame": 21,
+      "actual_impact_timestamp_s": 1.0667,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        1,
+        9
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "ACCIDENT:pA6q7Q2EQrw"
+    },
+    {
+      "video": "y4Evv5By6sg_1_00",
+      "raw_video_id": "y4Evv5By6sg_1_00",
+      "video_sha256": "b8e3444ba5b2158b017d921198d8ba5de276b2531c8426321cf94348a3be0dd6",
+      "cache_sha256": "21eb48820af91734f91d54a3f7f635ab9cbb0364e7a896283f1a8b11c2e1b588",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        72
+      ],
+      "reviewed_frames": [
+        112,
+        112
+      ],
+      "original_onset_frame": 112,
+      "original_impact_timestamp_s": 4.5045,
+      "actual_impact_frame": 124,
+      "actual_impact_timestamp_s": 5.005,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": [
+        1,
+        2
+      ],
+      "pseudo_label_match": false,
+      "pseudo_label_comparison": "pair_mismatch",
+      "camera_group": "ACCIDENT:y4Evv5By6sg"
+    },
+    {
+      "video": "0NixrF6Mt00_0_00",
+      "raw_video_id": "0NixrF6Mt00_0_00",
+      "video_sha256": "",
+      "cache_sha256": "02ba7d8248b4b9a379cdca3e777697e52a0fc97a022e38a54a080c13e8da27fd",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        26
+      ],
+      "reviewed_frames": [
+        27,
+        27
+      ],
+      "original_onset_frame": 27,
+      "original_impact_timestamp_s": 1.1011,
+      "actual_impact_frame": 27,
+      "actual_impact_timestamp_s": 1.1011,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        1,
+        5
+      ],
+      "pseudo_label_match": false,
+      "pseudo_label_comparison": "pair_mismatch",
+      "camera_group": "0NixrF6Mt00"
+    },
+    {
+      "video": "BgdKGnFqz0I_00",
+      "raw_video_id": "BgdKGnFqz0I_00",
+      "video_sha256": "",
+      "cache_sha256": "faf6a7489b8c84c21637bb9c89c86b38d922c08ed7718f61dcbcf7b4a4974812",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        125,
+        125
+      ],
+      "original_onset_frame": 125,
+      "original_impact_timestamp_s": 5.0333,
+      "actual_impact_frame": 125,
+      "actual_impact_timestamp_s": 5.0333,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        1,
+        79
+      ],
+      "pseudo_label_match": false,
+      "pseudo_label_comparison": "marked_rejected",
+      "camera_group": "BgdKGnFqz0I_00"
+    },
+    {
+      "video": "FbMyX_ZWAm8_00",
+      "raw_video_id": "FbMyX_ZWAm8_00",
+      "video_sha256": "",
+      "cache_sha256": "cbd47f2018f1269dde34522bf8c3b00fb8c0c6b573883a8ea8bae8b4293560aa",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        4
+      ],
+      "reviewed_frames": [
+        78,
+        78
+      ],
+      "original_onset_frame": 78,
+      "original_impact_timestamp_s": 3.84,
+      "actual_impact_frame": 78,
+      "actual_impact_timestamp_s": 3.84,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        1,
+        4
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "FbMyX_ZWAm8_00"
+    },
+    {
+      "video": "KUBbn-T3XYI_00",
+      "raw_video_id": "KUBbn-T3XYI_00",
+      "video_sha256": "",
+      "cache_sha256": "2d36694a501893a1c926d750e982828e3a1c3e84e280dfc206fb74a04c290aa6",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        66,
+        74
+      ],
+      "reviewed_frames": [
+        156,
+        156
+      ],
+      "original_onset_frame": 156,
+      "original_impact_timestamp_s": 12.08,
+      "actual_impact_frame": 156,
+      "actual_impact_timestamp_s": 12.08,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        66,
+        74
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "KUBbn-T3XYI_00"
+    },
+    {
+      "video": "OehnhIPFm4Q_01",
+      "raw_video_id": "OehnhIPFm4Q_01",
+      "video_sha256": "",
+      "cache_sha256": "022b4c00115efc6065d2a79f7fdf0684378b86eef258f6d7066f51d073376c74",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        6,
+        124
+      ],
+      "reviewed_frames": [
+        67,
+        67
+      ],
+      "original_onset_frame": 67,
+      "original_impact_timestamp_s": 2.68,
+      "actual_impact_frame": 79,
+      "actual_impact_timestamp_s": 3.16,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": [
+        6,
+        111
+      ],
+      "pseudo_label_match": false,
+      "pseudo_label_comparison": "pair_mismatch",
+      "camera_group": "OehnhIPFm4Q_01"
+    },
+    {
+      "video": "QB42gU5X634_00",
+      "raw_video_id": "QB42gU5X634_00",
+      "video_sha256": "",
+      "cache_sha256": "ee7dde515594a6cdd8dd9381301b1bbce9c5e9046e833e7eed770efbfb0dcbf4",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        5,
+        84
+      ],
+      "reviewed_frames": [
+        125,
+        125
+      ],
+      "original_onset_frame": 125,
+      "original_impact_timestamp_s": 4.3167,
+      "actual_impact_frame": 125,
+      "actual_impact_timestamp_s": 4.3167,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        5,
+        9
+      ],
+      "pseudo_label_match": false,
+      "pseudo_label_comparison": "pair_mismatch",
+      "camera_group": "QB42gU5X634_00"
+    },
+    {
+      "video": "XESYC4RcqGQ_00",
+      "raw_video_id": "XESYC4RcqGQ_00",
+      "video_sha256": "",
+      "cache_sha256": "9fd6ee3f6f7190afe3ecbc56250a6ae059cd70ce2962bce237ba725fd0030c45",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        46,
+        69
+      ],
+      "reviewed_frames": [
+        131,
+        131
+      ],
+      "original_onset_frame": 131,
+      "original_impact_timestamp_s": 5.2386,
+      "actual_impact_frame": 131,
+      "actual_impact_timestamp_s": 5.2386,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        5,
+        46
+      ],
+      "pseudo_label_match": false,
+      "pseudo_label_comparison": "pair_mismatch",
+      "camera_group": "XESYC4RcqGQ_00"
+    },
+    {
+      "video": "c_fIpDR79Wo_00",
+      "raw_video_id": "c_fIpDR79Wo_00",
+      "video_sha256": "",
+      "cache_sha256": "7ba15df4c7d22644a76257fdd72117cbb0402833d290f82e608e6f938074c37b",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        13,
+        18
+      ],
+      "reviewed_frames": [
+        184,
+        184
+      ],
+      "original_onset_frame": 184,
+      "original_impact_timestamp_s": 6.1728,
+      "actual_impact_frame": 184,
+      "actual_impact_timestamp_s": 6.1728,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        13,
+        18
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "c_fIpDR79Wo_00"
+    },
+    {
+      "video": "jYai-crKZx8_00",
+      "raw_video_id": "jYai-crKZx8_00",
+      "video_sha256": "",
+      "cache_sha256": "df368624156d1a63a771058f4d4407e32fd57fb3254b37fdc523dd626678959a",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        23,
+        24
+      ],
+      "reviewed_frames": [
+        13,
+        13
+      ],
+      "original_onset_frame": 13,
+      "original_impact_timestamp_s": 0.6,
+      "actual_impact_frame": 13,
+      "actual_impact_timestamp_s": 0.6,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        10,
+        23
+      ],
+      "pseudo_label_match": false,
+      "pseudo_label_comparison": "pair_mismatch",
+      "camera_group": "jYai-crKZx8_00"
+    },
+    {
+      "video": "russia22_00",
+      "raw_video_id": "russia22_00",
+      "video_sha256": "",
+      "cache_sha256": "30f969ce5d7fbde4659545a22d3175606e610ad7a92a80c53fe8da01ba953ad8",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        9,
+        13
+      ],
+      "reviewed_frames": [
+        44,
+        44
+      ],
+      "original_onset_frame": 44,
+      "original_impact_timestamp_s": 1.7667,
+      "actual_impact_frame": 44,
+      "actual_impact_timestamp_s": 1.7667,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        9,
+        13
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "russia22_00"
+    },
+    {
+      "video": "s80RaghtMRk_04",
+      "raw_video_id": "s80RaghtMRk_04",
+      "video_sha256": "",
+      "cache_sha256": "456772b6de4fb854504e8d86bdf36835de8c5ad1d9a955287380db3185dffa1a",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        2,
+        6
+      ],
+      "reviewed_frames": [
+        24,
+        24
+      ],
+      "original_onset_frame": 24,
+      "original_impact_timestamp_s": 1.64,
+      "actual_impact_frame": 24,
+      "actual_impact_timestamp_s": 1.64,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        2,
+        6
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "s80RaghtMRk_04"
+    },
+    {
+      "video": "zYgBOSbkY3A_01",
+      "raw_video_id": "zYgBOSbkY3A_01",
+      "video_sha256": "",
+      "cache_sha256": "d997833a009df7a8ea69956f221a3a27c8ecbb814db5aadc895ef5bc2bb1b81a",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        29,
+        40
+      ],
+      "reviewed_frames": [
+        96,
+        96
+      ],
+      "original_onset_frame": 96,
+      "original_impact_timestamp_s": 3.84,
+      "actual_impact_frame": 96,
+      "actual_impact_timestamp_s": 3.84,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        29,
+        40
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "zYgBOSbkY3A_01"
+    },
+    {
+      "video": "2QZf8MiIRK0_01",
+      "raw_video_id": "2QZf8MiIRK0_01",
+      "video_sha256": "",
+      "cache_sha256": "d86082de8da6e387ab91048b0d2930f1b4d071627ac952092b037e49a430fdd0",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        6,
+        48
+      ],
+      "reviewed_frames": [
+        121,
+        121
+      ],
+      "original_onset_frame": 121,
+      "original_impact_timestamp_s": 4.9383,
+      "actual_impact_frame": 121,
+      "actual_impact_timestamp_s": 4.9383,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        6,
+        48
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "2QZf8MiIRK0_01"
+    },
+    {
+      "video": "6oymx7wBmjw_04",
+      "raw_video_id": "6oymx7wBmjw_04",
+      "video_sha256": "",
+      "cache_sha256": "55d4c9d2b7603552db3ecf59c7b9d85566d22d8956931e8cd936d1169e2b0a8a",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        39,
+        54
+      ],
+      "reviewed_frames": [
+        111,
+        111
+      ],
+      "original_onset_frame": 111,
+      "original_impact_timestamp_s": 5.372,
+      "actual_impact_frame": 111,
+      "actual_impact_timestamp_s": 5.372,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        39,
+        54
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "6oymx7wBmjw_04"
+    },
+    {
+      "video": "KPyyCBJKS98_00",
+      "raw_video_id": "KPyyCBJKS98_00",
+      "video_sha256": "",
+      "cache_sha256": "5f9b42584e2397ad7bfcf1d48e95c7a711a3bc8c8e8811b34042dc472a4355d0",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        81
+      ],
+      "reviewed_frames": [
+        184,
+        184
+      ],
+      "original_onset_frame": 184,
+      "original_impact_timestamp_s": 18.5519,
+      "actual_impact_frame": 184,
+      "actual_impact_timestamp_s": 18.5519,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        1,
+        81
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "KPyyCBJKS98_00"
+    },
+    {
+      "video": "MsQns-Oy-hk_00",
+      "raw_video_id": "MsQns-Oy-hk_00",
+      "video_sha256": "",
+      "cache_sha256": "0a720ef003ca8d8905e864646bc8663ec27894fd3bc51d87d85380497759029a",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        3,
+        9
+      ],
+      "reviewed_frames": [
+        117,
+        117
+      ],
+      "original_onset_frame": 117,
+      "original_impact_timestamp_s": 4.6,
+      "actual_impact_frame": 119,
+      "actual_impact_timestamp_s": 4.7333,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": [
+        3,
+        9
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "MsQns-Oy-hk_00"
+    },
+    {
+      "video": "fzWY0vLAXzI_00",
+      "raw_video_id": "fzWY0vLAXzI_00",
+      "video_sha256": "",
+      "cache_sha256": "35678c299e02be1b5058ff83824c5c7786560b3bbee2b32c4a9ac69419f2c455",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        5
+      ],
+      "reviewed_frames": [
+        88,
+        88
+      ],
+      "original_onset_frame": 88,
+      "original_impact_timestamp_s": 4.2,
+      "actual_impact_frame": 88,
+      "actual_impact_timestamp_s": 4.2,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        1,
+        5
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "fzWY0vLAXzI_00"
+    },
+    {
+      "video": "l9KMgfV5BeU_00",
+      "raw_video_id": "l9KMgfV5BeU_00",
+      "video_sha256": "",
+      "cache_sha256": "1be80539f968982f7a854df893a14518eda50381afaa3bc46c3a71fef44d0fa2",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        201,
+        290
+      ],
+      "reviewed_frames": [
+        504,
+        504
+      ],
+      "original_onset_frame": 504,
+      "original_impact_timestamp_s": 18.0667,
+      "actual_impact_frame": 504,
+      "actual_impact_timestamp_s": 18.0667,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        201,
+        290
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "l9KMgfV5BeU_00"
+    },
+    {
+      "video": "russia14_00",
+      "raw_video_id": "russia14_00",
+      "video_sha256": "",
+      "cache_sha256": "ac38bd940317fc0a1964b98342bb8f7b0238ae44eb33d554c1a663d2fd4edfec",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        3,
+        6
+      ],
+      "reviewed_frames": [
+        52,
+        52
+      ],
+      "original_onset_frame": 52,
+      "original_impact_timestamp_s": 2.1167,
+      "actual_impact_frame": 52,
+      "actual_impact_timestamp_s": 2.1167,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        3,
+        6
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "russia14_00"
+    },
+    {
+      "video": "zAqi6Odnoiw_00",
+      "raw_video_id": "zAqi6Odnoiw_00",
+      "video_sha256": "",
+      "cache_sha256": "6aec517d3546c4007121206983626cc7683d443b9c0922d621080f97f6ca0c8f",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        27
+      ],
+      "reviewed_frames": [
+        103,
+        103
+      ],
+      "original_onset_frame": 103,
+      "original_impact_timestamp_s": 4.9383,
+      "actual_impact_frame": 103,
+      "actual_impact_timestamp_s": 4.9383,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": [
+        1,
+        27
+      ],
+      "pseudo_label_match": true,
+      "pseudo_label_comparison": "exact_match",
+      "camera_group": "zAqi6Odnoiw_00"
+    },
+    {
+      "video": "FY2wvzTv5vo_00",
+      "raw_video_id": "FY2wvzTv5vo_00",
+      "video_sha256": "",
+      "cache_sha256": "a803659c9a11d33c8c28994c4e3d8b85fef327042d1508ff487b9d39d696d2a5",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        3
+      ],
+      "reviewed_frames": [
+        26,
+        26
+      ],
+      "original_onset_frame": 26,
+      "original_impact_timestamp_s": 1.7684,
+      "actual_impact_frame": 26,
+      "actual_impact_timestamp_s": 1.7684,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "FY2wvzTv5vo_00"
+    },
+    {
+      "video": "HD6QGx9d8ow_1_00",
+      "raw_video_id": "HD6QGx9d8ow_1_00",
+      "video_sha256": "",
+      "cache_sha256": "59416e2082b3027ad7d5eb57a9291463d9401fa907fd27a216b502818ae3883f",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        13,
+        55
+      ],
+      "reviewed_frames": [
+        90,
+        90
+      ],
+      "original_onset_frame": 90,
+      "original_impact_timestamp_s": 3.0364,
+      "actual_impact_frame": 98,
+      "actual_impact_timestamp_s": 3.3033,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "HD6QGx9d8ow"
+    },
+    {
+      "video": "MsQns-Oy-hk_01",
+      "raw_video_id": "MsQns-Oy-hk_01",
+      "video_sha256": "",
+      "cache_sha256": "ba6fb08e8b5cc92ea0b6b3523c30d97acf4079dd323bbbbada5e491cab928272",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        65,
+        65
+      ],
+      "original_onset_frame": 65,
+      "original_impact_timestamp_s": 2.6333,
+      "actual_impact_frame": 61,
+      "actual_impact_timestamp_s": 2.4667,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "MsQns-Oy-hk_01"
+    },
+    {
+      "video": "MsQns-Oy-hk_02",
+      "raw_video_id": "MsQns-Oy-hk_02",
+      "video_sha256": "",
+      "cache_sha256": "0642b6803697644ea0e5976c0e63c550b70589c9d04c5ee5d978156c5e5d4754",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        2
+      ],
+      "reviewed_frames": [
+        7,
+        7
+      ],
+      "original_onset_frame": 7,
+      "original_impact_timestamp_s": 0.2333,
+      "actual_impact_frame": 9,
+      "actual_impact_timestamp_s": 0.3,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "MsQns-Oy-hk_02"
+    },
+    {
+      "video": "Zt2cNzpQIZc_00",
+      "raw_video_id": "Zt2cNzpQIZc_00",
+      "video_sha256": "",
+      "cache_sha256": "4276955f4cf3fadf7c52bf29bac39cf0992855e2aaf5311f8aadd827a3877df7",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        24,
+        37
+      ],
+      "reviewed_frames": [
+        91,
+        91
+      ],
+      "original_onset_frame": 91,
+      "original_impact_timestamp_s": 3.64,
+      "actual_impact_frame": 85,
+      "actual_impact_timestamp_s": 3.4,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "Zt2cNzpQIZc_00"
+    },
+    {
+      "video": "bys_qghQe0w_01",
+      "raw_video_id": "bys_qghQe0w_01",
+      "video_sha256": "",
+      "cache_sha256": "6f29bb6fd58bdc09bacf1f018fbeb3188ac7bdd6b6cf8ea5ebc9db90c5d96431",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        6
+      ],
+      "reviewed_frames": [
+        95,
+        95
+      ],
+      "original_onset_frame": 95,
+      "original_impact_timestamp_s": 4.12,
+      "actual_impact_frame": 87,
+      "actual_impact_timestamp_s": 3.8,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "bys_qghQe0w_01"
+    },
+    {
+      "video": "russia16_00",
+      "raw_video_id": "russia16_00",
+      "video_sha256": "",
+      "cache_sha256": "cf93099bf659b6b514b298d05b262591091a6b6251cd1ab9584e1e3c3c3f1c36",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        105,
+        105
+      ],
+      "original_onset_frame": 105,
+      "original_impact_timestamp_s": 4.2333,
+      "actual_impact_frame": 105,
+      "actual_impact_timestamp_s": 4.2333,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "russia16_00"
+    },
+    {
+      "video": "russia4_00",
+      "raw_video_id": "russia4_00",
+      "video_sha256": "",
+      "cache_sha256": "f7a58d7bb521873e8814a3bbcb52e623ba4126e6e1ac25e5464c9d88b8011ac7",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        16,
+        24
+      ],
+      "reviewed_frames": [
+        144,
+        144
+      ],
+      "original_onset_frame": 144,
+      "original_impact_timestamp_s": 4.9333,
+      "actual_impact_frame": 144,
+      "actual_impact_timestamp_s": 4.9333,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "russia4_00"
+    },
+    {
+      "video": "typL5MlQdQU_00",
+      "raw_video_id": "typL5MlQdQU_00",
+      "video_sha256": "",
+      "cache_sha256": "ce2a14cd3af13926a7d07fdbf8fb6a2853e7eb4dcbf654cd4db758f37cb5d93c",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        213,
+        213
+      ],
+      "original_onset_frame": 213,
+      "original_impact_timestamp_s": 10.7,
+      "actual_impact_frame": 213,
+      "actual_impact_timestamp_s": 10.7,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "typL5MlQdQU_00"
+    },
+    {
+      "video": "9PpJJxn6DmA_00",
+      "raw_video_id": "9PpJJxn6DmA_00",
+      "video_sha256": "",
+      "cache_sha256": "32eaa91e1ad904aa42f5d296d9e2ff40636cd860f82a3e9958ffb37ed8d3d341",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        7,
+        11
+      ],
+      "reviewed_frames": [
+        46,
+        46
+      ],
+      "original_onset_frame": 46,
+      "original_impact_timestamp_s": 1.8333,
+      "actual_impact_frame": 46,
+      "actual_impact_timestamp_s": 1.8333,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "9PpJJxn6DmA_00"
+    },
+    {
+      "video": "russia19_00",
+      "raw_video_id": "russia19_00",
+      "video_sha256": "",
+      "cache_sha256": "c1b07e713bfbf13c02a7bdb709507ac5937b41c9cba6add6aa72bdeacd23743b",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        2,
+        42
+      ],
+      "reviewed_frames": [
+        115,
+        115
+      ],
+      "original_onset_frame": 115,
+      "original_impact_timestamp_s": 4.1833,
+      "actual_impact_frame": 113,
+      "actual_impact_timestamp_s": 4.1167,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "russia19_00"
+    },
+    {
+      "video": "BpMHNEa79lo_3_00",
+      "raw_video_id": "BpMHNEa79lo_3_00",
+      "video_sha256": "",
+      "cache_sha256": "4b146de713cbe007fd095559ecfc24640eefdb47e507311efd0b58320227e78d",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        94,
+        94
+      ],
+      "original_onset_frame": 94,
+      "original_impact_timestamp_s": 5.9667,
+      "actual_impact_frame": 100,
+      "actual_impact_timestamp_s": 6.3667,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "BpMHNEa79lo"
+    },
+    {
+      "video": "bys_qghQe0w_00",
+      "raw_video_id": "bys_qghQe0w_00",
+      "video_sha256": "",
+      "cache_sha256": "6dc3c57456b73adb48acb2d094e81273ad4aecc85825daaf9d506418569064eb",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        4,
+        105
+      ],
+      "reviewed_frames": [
+        87,
+        87
+      ],
+      "original_onset_frame": 87,
+      "original_impact_timestamp_s": 3.92,
+      "actual_impact_frame": 87,
+      "actual_impact_timestamp_s": 3.92,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "bys_qghQe0w_00"
+    },
+    {
+      "video": "IAhGJNVqs1M_14_00",
+      "raw_video_id": "IAhGJNVqs1M_14_00",
+      "video_sha256": "",
+      "cache_sha256": "17643d5f22730188fb8082bde1ade75ee74b4b4bef362f01d58b2ca952bfa049",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        230,
+        230
+      ],
+      "original_onset_frame": 230,
+      "original_impact_timestamp_s": 9.36,
+      "actual_impact_frame": 230,
+      "actual_impact_timestamp_s": 9.36,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "IAhGJNVqs1M"
+    },
+    {
+      "video": "XESYC4RcqGQ_04",
+      "raw_video_id": "XESYC4RcqGQ_04",
+      "video_sha256": "",
+      "cache_sha256": "6dffff4acaf30c5684f87cbfa13bfd84e98a83fe8d4083e7404b0d7ed7364be7",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        84,
+        84
+      ],
+      "original_onset_frame": 84,
+      "original_impact_timestamp_s": 4.1708,
+      "actual_impact_frame": 84,
+      "actual_impact_timestamp_s": 4.1708,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "XESYC4RcqGQ_04"
+    },
+    {
+      "video": "g-JnlWPEZd4_00",
+      "raw_video_id": "g-JnlWPEZd4_00",
+      "video_sha256": "",
+      "cache_sha256": "0011d64f6f0820536dc57a834517530837e531fcf539ca26e05fd2effefcd7d5",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        133,
+        211
+      ],
+      "reviewed_frames": [
+        221,
+        221
+      ],
+      "original_onset_frame": 221,
+      "original_impact_timestamp_s": 7.3667,
+      "actual_impact_frame": 219,
+      "actual_impact_timestamp_s": 7.3,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "g-JnlWPEZd4_00"
+    },
+    {
+      "video": "3gY2nZW6ZCM_00",
+      "raw_video_id": "3gY2nZW6ZCM_00",
+      "video_sha256": "",
+      "cache_sha256": "38eef38e9a3ad7f71fd71b4a12e29d273f4d5663bb084a89e286d76ad82e70af",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        6,
+        6
+      ],
+      "original_onset_frame": 6,
+      "original_impact_timestamp_s": 0.3667,
+      "actual_impact_frame": 6,
+      "actual_impact_timestamp_s": 0.3667,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "3gY2nZW6ZCM_00"
+    },
+    {
+      "video": "ygTLvXB2H_o_02",
+      "raw_video_id": "ygTLvXB2H_o_02",
+      "video_sha256": "",
+      "cache_sha256": "7f4ea433572672bc03e66b7c5678c0ba25cde3acf6ca4297ab9bde5d20af7280",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        171,
+        171
+      ],
+      "original_onset_frame": 171,
+      "original_impact_timestamp_s": 5.7724,
+      "actual_impact_frame": 171,
+      "actual_impact_timestamp_s": 5.7724,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "ygTLvXB2H_o_02"
+    },
+    {
+      "video": "ACcnz_yNp6Q_00__neg_f142_113_116",
+      "raw_video_id": "ACcnz_yNp6Q_00",
+      "video_sha256": "",
+      "cache_sha256": "fdfa558c5debd151749e23f5169c2550b1bb6667ca36e1bc29f258231f053eb8",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        6,
+        17
+      ],
+      "reviewed_frames": [
+        142,
+        142
+      ],
+      "original_onset_frame": 142,
+      "original_impact_timestamp_s": 5.68,
+      "actual_impact_frame": 28,
+      "actual_impact_timestamp_s": 1.12,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:ACcnz_yNp6Q_00"
+    },
+    {
+      "video": "IQDkEcJP3rw_00__neg_f266_43_117",
+      "raw_video_id": "IQDkEcJP3rw_00",
+      "video_sha256": "",
+      "cache_sha256": "6791cea751d518f2031a5658aa0d9a0a39cfe1f51f6323af7ab6612a33e2c42e",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "detector_failure",
+      "track_ids": [],
+      "reviewed_frames": [
+        266,
+        266
+      ],
+      "original_onset_frame": 266,
+      "original_impact_timestamp_s": 10.64,
+      "actual_impact_frame": 20,
+      "actual_impact_timestamp_s": 0.8,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:IQDkEcJP3rw_00"
+    },
+    {
+      "video": "4tXvj7hHsNA_00__neg_f25_2_3",
+      "raw_video_id": "4tXvj7hHsNA_00",
+      "video_sha256": "",
+      "cache_sha256": "d69ad3ee13787fa90b33e79a126c39d60c1bce2c98d5dd3ac3977b833670e0da",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        35
+      ],
+      "reviewed_frames": [
+        25,
+        25
+      ],
+      "original_onset_frame": 25,
+      "original_impact_timestamp_s": 1.6683,
+      "actual_impact_frame": 65,
+      "actual_impact_timestamp_s": 4.3377,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:4tXvj7hHsNA_00"
+    },
+    {
+      "video": "russia2_00__neg_f205_17_56",
+      "raw_video_id": "russia2_00",
+      "video_sha256": "",
+      "cache_sha256": "ba3123ef550f619b355b35bc6de6d641572513f07a5283e20b0922ff29869e2e",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        4,
+        5
+      ],
+      "reviewed_frames": [
+        205,
+        205
+      ],
+      "original_onset_frame": 205,
+      "original_impact_timestamp_s": 6.8667,
+      "actual_impact_frame": 63,
+      "actual_impact_timestamp_s": 2.1333,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:russia2_00"
+    },
+    {
+      "video": "nEszisiy2ho_00__neg_f27_3_4",
+      "raw_video_id": "nEszisiy2ho_00",
+      "video_sha256": "",
+      "cache_sha256": "0cd712054b74237b68399e7dea674e70d16d54bb4626a2df99a30f607351aacc",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        117
+      ],
+      "reviewed_frames": [
+        27,
+        27
+      ],
+      "original_onset_frame": 27,
+      "original_impact_timestamp_s": 1.08,
+      "actual_impact_frame": 117,
+      "actual_impact_timestamp_s": 4.68,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:nEszisiy2ho_00"
+    },
+    {
+      "video": "HSDqCUHuz8Q_3_00__neg_f197_4_12",
+      "raw_video_id": "HSDqCUHuz8Q_3_00",
+      "video_sha256": "",
+      "cache_sha256": "d7f4e176b096c8325b6283113ba6277b327a5a679c1cdfe645e7ac0a60b7a844",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        6,
+        11
+      ],
+      "reviewed_frames": [
+        197,
+        197
+      ],
+      "original_onset_frame": 197,
+      "original_impact_timestamp_s": 16.9667,
+      "actual_impact_frame": 57,
+      "actual_impact_timestamp_s": 5.6333,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:HSDqCUHuz8Q"
+    },
+    {
+      "video": "Hg0kgEuDppk_00__neg_f129_3_18",
+      "raw_video_id": "Hg0kgEuDppk_00",
+      "video_sha256": "",
+      "cache_sha256": "ba12e980f906167c0e786a34463af34f16763446e245f73546ab58a85d136e58",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        3,
+        5
+      ],
+      "reviewed_frames": [
+        129,
+        129
+      ],
+      "original_onset_frame": 129,
+      "original_impact_timestamp_s": 5.821,
+      "actual_impact_frame": 42,
+      "actual_impact_timestamp_s": 1.5617,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:Hg0kgEuDppk_00"
+    },
+    {
+      "video": "OehnhIPFm4Q_01__neg_f8_15_19",
+      "raw_video_id": "OehnhIPFm4Q_01",
+      "video_sha256": "",
+      "cache_sha256": "022b4c00115efc6065d2a79f7fdf0684378b86eef258f6d7066f51d073376c74",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        6,
+        124
+      ],
+      "reviewed_frames": [
+        8,
+        8
+      ],
+      "original_onset_frame": 8,
+      "original_impact_timestamp_s": 0.32,
+      "actual_impact_frame": 78,
+      "actual_impact_timestamp_s": 3.12,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:OehnhIPFm4Q_01"
+    },
+    {
+      "video": "q7UutMH5DTM_00__neg_f125_42_57",
+      "raw_video_id": "q7UutMH5DTM_00",
+      "video_sha256": "",
+      "cache_sha256": "08061427165922933546ec35c5910b4d7bf179f96433619bdde6c3324c6a45b5",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        1,
+        5
+      ],
+      "reviewed_frames": [
+        125,
+        125
+      ],
+      "original_onset_frame": 125,
+      "original_impact_timestamp_s": 5.0,
+      "actual_impact_frame": 19,
+      "actual_impact_timestamp_s": 0.76,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:q7UutMH5DTM_00"
+    },
+    {
+      "video": "c_fIpDR79Wo_00__neg_f42_3_9",
+      "raw_video_id": "c_fIpDR79Wo_00",
+      "video_sha256": "",
+      "cache_sha256": "7ba15df4c7d22644a76257fdd72117cbb0402833d290f82e608e6f938074c37b",
+      "status": "verified_positive",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": null,
+      "track_ids": [
+        13,
+        18
+      ],
+      "reviewed_frames": [
+        42,
+        42
+      ],
+      "original_onset_frame": 42,
+      "original_impact_timestamp_s": 1.4348,
+      "actual_impact_frame": 189,
+      "actual_impact_timestamp_s": 6.3397,
+      "impact_frame_adjusted": true,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "provisional_by_source_video:c_fIpDR79Wo_00"
+    },
+    {
+      "video": "MVI_20012__neg_f276_3_146",
+      "raw_video_id": "MVI_20012",
+      "video_sha256": "86873c1134ef0fd5e148818ff94e2c6e5ae321d95a27736b42a7f2b08cc2f862",
+      "cache_sha256": "a3ef7fa5a058f39de7abbb1e420833bae66b4108e6ecbd48ba56eafa542a9542",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "incorrect_pseudo_label",
+      "track_ids": [
+        3,
+        146
+      ],
+      "reviewed_frames": [
+        276,
+        276
+      ],
+      "original_onset_frame": 276,
+      "original_impact_timestamp_s": 11.04,
+      "actual_impact_frame": 276,
+      "actual_impact_timestamp_s": 11.04,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "UA-DETRAC:MVI_20012"
+    },
+    {
+      "video": "20230818_acci-bg_115__neg_f247_38_40",
+      "raw_video_id": "20230818_acci-bg_115",
+      "video_sha256": "",
+      "cache_sha256": "02b7702963c5c0ef90938edd434eb0a02d3c364e3f81cee2c899bc858530f7b5",
+      "status": "rejected",
+      "reviewer": "user_batch_review",
+      "review_basis": "batch_visual_pair_review_ui",
+      "notes": "",
+      "failure_reason": "no_valid_pair",
+      "track_ids": [
+        38,
+        40
+      ],
+      "reviewed_frames": [
+        247,
+        247
+      ],
+      "original_onset_frame": 247,
+      "original_impact_timestamp_s": 9.88,
+      "actual_impact_frame": 247,
+      "actual_impact_timestamp_s": 9.88,
+      "impact_frame_adjusted": false,
+      "pseudo_label_pair": null,
+      "pseudo_label_match": null,
+      "pseudo_label_comparison": "not_applicable",
+      "camera_group": "TAD:20230818_acci-bg"
+    }
+  ]
+}

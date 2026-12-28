@@ -1,0 +1,22 @@
+{
+  "version": "b2-collision-pts-v1",
+  "vehicle_config": "configs/b2_motion_v2.json",
+  "vehicle_checkpoint_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
+  "development_report_sha256": "3dc09d1f9f5792bea948c777250fa3764ecb283e7dabdaf64b1433dcd027342a",
+  "evaluator_sha256": "269ede69de2eeb600a8e2075ec850cb07c0e117a17ab2c5a8e69ce6dbba89544",
+  "candidate_gap_units": 0.35,
+  "candidate_absolute_distance": 0.12,
+  "history_seconds": 0.75,
+  "max_observation_gap_seconds": 0.27,
+  "min_velocity_step_seconds": 0.07,
+  "min_contact_iou": 0.04,
+  "max_contact_gap_units": 0.08,
+  "max_contact_bottom_separation_units": 0.70,
+  "min_closing_units_per_second": 0.25,
+  "min_relative_velocity_change": 0.70,
+  "min_closing_drop": 0.46,
+  "min_relative_turn_radians": 0.65,
+  "rearm_seconds": 0.60,
+  "references": ["https://arxiv.org/html/2208.06461v1#S2.SS3", "https://arxiv.org/abs/2110.06864"],
+  "decision": "Admit nearby observed boxes independently of approach and short track age; apply relative PTS trajectory verification later. Thresholds are development hypotheses, not source-paper parameters or metric distances."
+}

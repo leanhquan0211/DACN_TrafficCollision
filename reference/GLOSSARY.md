@@ -915,3 +915,16 @@ Hai đường dẫn hard link trỏ tới cùng dữ liệu trên cùng ổ đĩ
 # GPU quota — Hạn mức sử dụng GPU
 
 Là giới hạn tài nguyên mà nền tảng cấp cho tài khoản, chẳng hạn thời gian GPU còn dùng được. Hạn mức, GPU được cấp và khả năng bậtGPU cần xem trong tài khoản Kaggle thật; không suy từ máy của người khác. Gửi notebook thành công vẫn có thể phải chờ hoặc lỗi quota. Project không chuyển sang trainCPU/laptop khi Kaggle không cấpGPU.
+
+
+# Matrix/range màu — Quy tắc đổi YCbCr sang RGB
+
+BT.601 và BT.709 dùng bộ hệ số chuyển màu khác nhau. Range mô tả cách các mức số biểu diễn độ sáng/màu, ví dụ limited-range và full-range; thứ tự kênh RGB/BGR là vấn đề riêng. Cùng byte video nhưng decoder chọn matrix/range khác có thể tạo pixel khác.
+
+**Ví dụ:** một quy trình dùng mặc định BT.601 và một quy trình đọc tag BT.709 có thể đưa hai mảng BGR khác nhau cho detector dù SHA MP4 khớp. Cách tái lập màu của pipeline cũ cần được khai báo riêng với cách diễn giải metadata cho pipeline mới; khớp byte không chứng minh màu đúng về vật lý.
+
+# Point supervision — Giám sát bằng nhãn điểm
+
+Một thời điểm/frame và nhãn lớp cho biết vị trí thời gian của một sự kiện được chú giải. Nó không tự xác định cả đoạn hành động, danh tính cặp xe hoặc mọi thời điểm không có sự kiện. Trong cảnh chỉ có nhãn impact, các frame ngoài điểm vẫn cần giữ unknown nếu chưa có căn cứ âm.
+
+**Ví dụ:** impact tại frame100 cho phép học vị trí điểm được tác giả gán; không tự cho phép gán frame99 là negative toàn cảnh hoặc coi hai track nằm trong vùng tác giả là GT pair. Học từ nhãn điểm cần loss/giả định riêng, khác huấn luyện bằng nhãn dense đã xác minh.

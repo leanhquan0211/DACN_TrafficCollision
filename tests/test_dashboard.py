@@ -208,6 +208,24 @@ class DashboardApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["runs"][0]["id"], "b0_fixture")
 
+    def test_development_case_is_pinned_to_explicit_version_and_run(self):
+        base = self.root/'outputs/shared_evaluations'
+        for i in (1, 2):
+            folder = base/f'v{i:03d}_development_batch'
+            folder.mkdir(parents=True)
+            record = dict(run='v003_collision_mvp',label='point',onset=i,end=None,
+                          spatial_frames={str(i):{'status':'confirmed'}},
+                          methods={'trial':{'alerts':[{'frame':i,'classification':'tp'}]}})
+            (folder/'development_report.json').write_text(json.dumps({'videos':[record]}),encoding='utf-8')
+        url = '/api/development-evaluation'
+        self.assertEqual(self.client.get(url).json()['version'],'v002_development_batch')
+        detail = self.client.get(url,params={'version':'v001_development_batch','run':'v003_collision_mvp',
+                                           'method':'trial'}).json()
+        self.assertEqual(detail['truth']['onset'],1)
+        self.assertEqual(detail['cases'],[{'frame':1,'classification':'tp'}])
+        self.assertEqual(detail['spatial_frames'],{'1':{'status':'confirmed'}})
+        self.assertEqual(self.client.get(url,params={'version':'../','run':'x'}).status_code,404)
+
     def test_artifact_catalog_shows_canonical_and_legacy_without_media_scan(self):
         canonical = self.root/'outputs/system_evidence/v001_fixture'
         canonical.mkdir(parents=True)
@@ -233,6 +251,53 @@ class DashboardApiTests(unittest.TestCase):
         response = self.client.get(url, headers={"Range": "bytes=10-19"})
         self.assertEqual(response.status_code, 206)
         self.assertEqual(response.content, bytes(range(10, 20)))
+
+    def test_analysis_playback_pairs_chunks_with_verified_source_and_event_pts(self):
+        from hashlib import sha256
+        from src.dashboard_analysis import CHUNK
+        from src.storage_paths import output_path
+
+        version = 'v701_collision_mvp'
+        folder = output_path(self.root, 'system_evidence', version)
+        folder.mkdir(parents=True)
+        source = self.root/'data_samples/mvp/probe.mp4'
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b'fixture')
+        (folder/'status.json').write_text(json.dumps(dict(stage='completed')), encoding='utf-8')
+        report = dict(source=source.name, source_sha256=sha256(b'fixture').hexdigest(),
+                      frames=CHUNK+1, events=[dict(frame_index=CHUNK, timestamp_s=CHUNK/25)])
+        result_path = folder/'events.json'
+        result_path.write_text(json.dumps(report), encoding='utf-8')
+        with (folder/'signals.jsonl').open('w', encoding='utf-8') as stream:
+            for index in range(CHUNK+1):
+                stream.write(json.dumps(dict(frame_index=index, timestamp_s=index/25,
+                    B0=dict(active=index >= CHUNK-1), B1=dict(active=False), B2=dict(active=False),
+                    b2_details=dict(tracks=[])))+'\n')
+
+        url = f'/api/analysis/runs/{version}'
+        timeline = self.client.get(url+'/timeline').json()
+        self.assertTrue(timeline['source_available'])
+        self.assertEqual(timeline['ranges']['B0'], [[CHUNK-1, CHUNK+1]])
+        chunk = self.client.get(url+'/predictions?chunk=1').json()
+        self.assertEqual(chunk['first_frame'], CHUNK)
+        self.assertEqual([row['timestamp_s'] for row in chunk['rows']], [CHUNK/25])
+        self.assertEqual(self.client.get(url+'/predictions?chunk=2').status_code, 404)
+        source.write_bytes(b'wrong file')
+        self.assertEqual(self.client.get(url+'/source').status_code, 404)
+        report['events'][0]['timestamp_s'] += .04
+        result_path.write_text(json.dumps(report), encoding='utf-8')
+        self.assertEqual(self.client.get(url+'/timeline').status_code, 404)
+
+    def test_analyzer_diagnostics_declares_registered_playback_contract(self):
+        response = self.client.get('/api/analysis/diagnostics')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['cache-control'], 'no-store')
+        data = response.json()
+        self.assertEqual(data['protocol'], 3)
+        self.assertIn('prediction-chunks', data['capabilities'])
+        routes = self.client.get('/openapi.json').json()['paths']
+        for suffix in ('source', 'timeline', 'predictions'):
+            self.assertIn(f'/api/analysis/runs/{{version}}/{suffix}', routes)
 
 
 class DashboardCloudTests(unittest.TestCase):

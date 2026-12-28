@@ -1,0 +1,15 @@
+{
+  "version": "development-reconfirmation-v1",
+  "base_batch": "v008_development_batch",
+  "event_protocol": "expanded-dev-pts-v1",
+  "renewal_cooldown": "The existing scene rearm quiet-frame count. Keep every original scene edge and re-confirm only on distinct causal evidence during an already-open episode.",
+  "variants": {
+    "Fusion OR branch renew": "Add an edge when the independent B1 scene FSM or independent B2 scene FSM opens a new episode inside the OR episode.",
+    "Fusion AND history pair renew": "Add an edge when the history-gated B2 pair FSM confirms a pair and B1 is active on the same frame inside the AND-history episode."
+  },
+  "scope": "Replay of frozen development inputs and match windows. No annotation, hardware or model changes. Extra alerts on normal clips count as FP.",
+  "sources": [
+    "https://arxiv.org/html/2208.06461v1#S2.SS3",
+    "https://github.com/FoundationVision/ByteTrack"
+  ]
+}

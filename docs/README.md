@@ -7,10 +7,19 @@ README gốc đã rút gọn; [bản trước khi rút gọn](README_TRUOC_KHAM_
 | Muốn biết gì? | Đọc file này |
 | --- | --- |
 | Đọc hoặc trình bày toàn bộ quá trình, căn cứ chọn và kết quả thật | [Báo cáo tổng hợp Markdown](BAO_CAO_TIEN_DO_DACN.md), [PDF](BAO_CAO_TIEN_DO_DACN.pdf), cập nhật 04/11/2026; bản slide là ảnh chụp tiến độ 31/10 |
-| Trình bày ngắn bằng slide, có biểu đồ so sánh | [PDF 14 slide ngang 16:9](SLIDE_TIEN_DO_DACN.pdf): giải thích metric, ảnh biểu đồ gốc rồi so sánh tổng hợp; [chú thích ngắn và lời trình bày từng slide](CHU_THICH_SLIDE_DACN.md). Font Times New Roman, nền kem/cam san hô, góc vuông/bo nhẹ |
+| Báo cáo tiến độ ngắn trước giảng viên | [PDF 10 slide ngang 16:9](SLIDE_TIEN_DO_DACN_NGAN.pdf): luồng hệ thống, dữ liệu, B0/B1/B2, công cụ, giới hạn và kế hoạch; cập nhật artifact tới 06/11/2026. Có ảnh CADP/evidence và biểu đồ PR gốc; mAP50 70,64% chỉ là validation ảnh. |
+| Bản trình bày lịch sử chi tiết | [PDF gốc 14 slide](SLIDE_TIEN_DO_DACN.pdf) và [chú thích/lời trình bày tương ứng](CHU_THICH_SLIDE_DACN.md). Giữ nguyên để đối chiếu; số liệu và trạng thái phản ánh thời điểm 31/10/2026. |
 | Mục tiêu và lộ trình project | [README gốc](../README.md) |
 | Frontend trực quan: xem train, so sánh, ảnh/video và dữ liệu | [Chạy/cài dashboard](../frontend/README.md), [thiết kế và phạm vi](../frontend/DESIGN.md); một danh sách run local/Kaggle, tự đọc lại khi web đang mở, API chỉ đọc |
-| Từng baseline còn gì, đã làm tới đâu, kết quả cần đạt? | [Bảng chung B0/B1/B2/T0/B3](../progress/README.md) |
+| Từng baseline còn gì, đã làm tới đâu, kết quả cần đạt? | [Worklog hiện hành](../WORKLOG.md), [hồ sơ lịch sử](../progress/README.md) |
+| Event Recall thấp do đâu và T0/B3 đã đủ dữ liệu chưa? | [Điều tra nguyên nhân và mức sẵn sàng dữ liệu](PHAN_TICH_NGUYEN_NHAN_EVENT_DACN.md) |
+| Cảnh báo theo vùng và cách rà nhãn cặp B2 | [Kết quả v011 và quy trình rà cặp](REGION_EVENTS_B2_READINESS.md) |
+| Chạy B2 độc lập trên MP4 và xem kết quả 112 video | [Verifier PTS, độ phủ cặp, bảng event và clip bằng chứng](B2_COLLISION_VERIFIER.md) |
+| Bàn giao B2 cũ đã khóa từ MP4 đến evidence và phép chấm đúng cặp | [Báo cáo kỹ thuật B2](B2_BASELINE_FINAL.md) |
+| 24 báo sai TAD đến từ đâu, cần gì để đo B0 độc lập và thử T0? | [Điều tra báo sai, audit provenance và cohort nháp](DATA_QUALITY_INDEPENDENT_EVAL.md) |
+| Cohort kiểm generalization B0 đã đủ điều kiện chưa? | [Qualification độc lập, danh sách loại và quyết định đánh giá](INDEPENDENT_COHORT_B0.md) |
+| Dedup theo vùng có giữ sự kiện thật và hard negatives đã sẵn sàng chưa? | [Replay có đối chứng và manifest hard negatives TAD](DEVELOPMENT_REGION_DEDUP_HARD_NEGATIVES.md) |
+| Thử nghiệm supervised B0 A/B dùng dữ liệu nào, còn thiếu gì? | [Release, probe VRAM và gate video validation](B0_HARD_NEGATIVE_AB.md) |
 | Cài máy, tải gì/ở đâu/lưu đâu, chạy lệnh nào? | [GETTING_STARTED](GETTING_STARTED.md) |
 | Hai người làm chung: chia Dataset/Kaggle, nhận bundle và giảm conflict | [GETTING_STARTED — mục 10](GETTING_STARTED.md#10-làm-nhóm-hai-người-dùng-chung-dữ-liệu-và-tránh-xung-đột); một repo, nhánh/notebook riêng, dữ liệu chung |
 | Chuyển train sang KagglePRIVATE, đăng nhập/gửi/nhận kết quả | [kaggle_training](kaggle_training.md), [bước triển khai hiện hành](../KE_HOACH_TRIEN_KHAI.md) |

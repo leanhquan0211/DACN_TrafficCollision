@@ -1,0 +1,18 @@
+{
+  "id": "laqun0211/dacn-b2-negative-batch-1",
+  "title": "DACN B2 Negative Batch 1",
+  "code_file": "b2_negative_batch_1.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "laqun0211/dacn-tad-negatives",
+    "laqun0211/dacn-kaggle-bundle"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

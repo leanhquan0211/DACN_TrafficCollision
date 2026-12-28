@@ -6,6 +6,8 @@ Giao diện local tiếng Việt đọc **artifact thật**, không train, resum
 
 ## Mở trên máy hiện tại
 
+Mục **Phân tích video** chạy B0/B1 và B2 offline trên MP4 local, hiển thị số frame đã xử lý, timeline nghi va chạm và ảnh/clip. Xem [cách chạy demo và kết quả kiểm](../WORKLOG.md#chạy-demo).
+
 Tại **gốc project**, chạy:
 
 ```powershell

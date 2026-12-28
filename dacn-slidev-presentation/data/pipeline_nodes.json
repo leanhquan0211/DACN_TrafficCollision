@@ -1,0 +1,53 @@
+{
+  "nodes": [
+    {
+      "id": "b0",
+      "label": "B0 — YOLO Ngoại hình",
+      "branch": "appearance",
+      "short": "YOLOv8s @ 960×960",
+      "detail": "Phát hiện vùng nghi ngờ tai nạn từng frame (FP32, conf ≥ 0.27, IoU = 0.70)."
+    },
+    {
+      "id": "b1",
+      "label": "B1 — Bộ lọc thời gian",
+      "branch": "appearance",
+      "short": "3-of-5 + EMA (0.40)",
+      "detail": "Làm mượt tín hiệu, giảm chớp giả ngắn hạn trước khi vào nhánh kết hợp."
+    },
+    {
+      "id": "b2",
+      "label": "B2 — Tracking & Chuyển động",
+      "branch": "motion",
+      "short": "YOLOv8n + ByteTrack",
+      "detail": "Theo dõi phương tiện & trích xuất 20 đặc trưng cặp xe (khoảng cách, tiếp cận, IoU, tốc độ)."
+    },
+    {
+      "id": "t0b3",
+      "label": "T0 / B3 — Học theo thời gian",
+      "branch": "motion",
+      "short": "MLP & Causal GRU",
+      "detail": "Chấm điểm chuỗi nhân quả 8 frame cho từng cặp xe (20 đặc trưng + 1 mask = 21 chiều)."
+    },
+    {
+      "id": "fusion",
+      "label": "Fusion quyết định",
+      "branch": "fusion",
+      "short": "Primary F0 / Secondary F3",
+      "detail": "Primary: B1 AND (B3_GRU ≥ 0.60). Secondary: hồi quy logistic hiệu chỉnh (thr = 0.70)."
+    },
+    {
+      "id": "fsm",
+      "label": "FSM & Chống trùng lặp",
+      "branch": "fusion",
+      "short": "confirm=2, dedup=1.5s",
+      "detail": "PairEpisodeDedupTracker xác nhận 2 frame liên tiếp & gộp cặp gần nhau trong 1.5s."
+    },
+    {
+      "id": "eval",
+      "label": "Đánh giá Strict",
+      "branch": "eval",
+      "short": "Cửa sổ [impact, +0.5s]",
+      "detail": "Đo độ trễ khởi phát nhân quả, Strict TP/FP/FN, FP/giờ và chỉ số cấp video."
+    }
+  ]
+}

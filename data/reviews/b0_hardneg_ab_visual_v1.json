@@ -1,0 +1,30 @@
+{
+  "annotation_version": "b0-ab-tad-development-v1",
+  "candidate_sha256": "40a436cc53513c7b63cc7296c03034a4674efe1aa9b004203ff10ed971adf66b",
+  "scope": "Visual check of the target and adjacent context frames. Verified only for the target frame in the visible scene. Uncertain frames are excluded.",
+  "decisions": {
+    "hard:20220518_acci-bg12_f000397": {"status":"verified_negative","note":"Truck passes the right edge under street lighting and continues unobstructed.","nuisance":"edge_crop_night_truck"},
+    "ordinary:20220518_acci-bg12_f000249": {"status":"verified_negative","note":"An isolated vehicle continues in its lane with no visible contact."},
+    "ordinary:20220518_acci-bg12_f000449": {"status":"verified_negative","note":"The truck recedes along its lane; no visible contact."},
+    "hard:20220518_acci-bg16_f000332": {"status":"verified_negative","note":"A cropped foreground vehicle moves past the camera in its lane.","nuisance":"edge_crop_motion_blur"},
+    "ordinary:20220518_acci-bg16_f000249": {"status":"verified_negative","note":"Two vehicles move in adjacent lanes with increasing visible separation."},
+    "ordinary:20220518_acci-bg16_f000199": {"status":"verified_negative","note":"The foreground car moves continuously; nearby road space is clear."},
+    "hard:20220518_acci-bg18_f000432": {"status":"uncertain","note":"Detection is small and far under the overpass; cannot resolve contact."},
+    "ordinary:20220518_acci-bg18_f000272": {"status":"uncertain","note":"The camera reframes with part of the roadway cut off and dim."},
+    "ordinary:20220518_acci-bg18_f000203": {"status":"uncertain","note":"The dark roadway is peripheral and lacks enough visible detail."},
+    "hard:20220518_acci-bg20_f000057": {"status":"verified_negative","note":"A distant single vehicle travels along the wet exit approach with clear separation.","nuisance":"wet_road"},
+    "ordinary:20220518_acci-bg20_f000138": {"status":"verified_negative","note":"The visible vehicle passes the road markings without contact."},
+    "hard:20220518_acci-bg24_f000035": {"status":"uncertain","note":"Rain haze and dense distant traffic make the boxed area unclear."},
+    "ordinary:20220518_acci-bg24_f000249": {"status":"uncertain","note":"The far queue is obscured by haze."},
+    "ordinary:20220518_acci-bg24_f000299": {"status":"uncertain","note":"The far queue and headlight glare limit verification."},
+    "hard:20220518_acci-bg52_f000348": {"status":"verified_negative","note":"A box truck travels past the edge, separate from the maintenance lane and adjacent traffic.","nuisance":"ordinary_truck_edge_crop"},
+    "ordinary:20220518_acci-bg52_f000258": {"status":"verified_negative","note":"Traffic passes on separate lanes around a marked maintenance vehicle."},
+    "ordinary:20220518_acci-bg52_f000208": {"status":"verified_negative","note":"Vehicles leave the foreground without contact and the work vehicle remains stationary."},
+    "hard:20220620_acci-bg22_f000006": {"status":"uncertain","note":"The two distant trucks overlap in heavy spray, and context starts close to the clip boundary."},
+    "ordinary:20220620_acci-bg22_f000274": {"status":"verified_negative","note":"Cars and trucks follow their lanes in the visible wet road section."},
+    "ordinary:20220620_acci-bg22_f000224": {"status":"verified_negative","note":"Passing vehicles remain distinct through the bend."},
+    "hard:20230818_acci-bg_71_f000269": {"status":"verified_negative","note":"An isolated red truck exits along the far carriageway.","nuisance":"ordinary_truck"},
+    "ordinary:20230818_acci-bg_71_f000168": {"status":"verified_negative","note":"Two trucks remain separated in adjacent lanes and continue along the curve."},
+    "ordinary:20230818_acci-bg_71_f000067": {"status":"verified_negative","note":"Opposite-direction vehicles remain separated by the median."}
+  }
+}

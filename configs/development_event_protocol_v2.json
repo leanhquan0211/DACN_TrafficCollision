@@ -1,0 +1,14 @@
+{
+  "version": "development-episode-v2",
+  "threshold": 0.5,
+  "cooldown_frames": 0,
+  "pre_onset_tolerance_frames": 0,
+  "post_interval_grace_frames": 0,
+  "post_onset_tolerance_frames": 0,
+  "early_policy": "Report lead time separately when a pre-onset alert remains active into the annotation. Exclude these cases from collision recall. Unlabeled frames remain unknown.",
+  "matching": "One alert per event. Inclusive reviewed interval or exact author impact frame. Duplicate alerts require an earlier matched alert in the same labeled interval.",
+  "history_trial_version": "b2-pair-history-pts-v1",
+  "history_trial_seconds": 0.25,
+  "history_trial_scope": "Development replay only. Each track must have 0.25 s of consecutive observations on the MP4 PTS clock before the existing pair FSM can confirm the pair. When continuity restarts, discard confirmation states that involved that track. Existing geometric scores and thresholds are held constant. The trial can delay or suppress genuine collisions early in a clip or after an identity interruption.",
+  "references": ["https://arxiv.org/abs/2110.06864", "https://arxiv.org/abs/2208.06461"]
+}

@@ -1,0 +1,32 @@
+{
+  "annotation_version": "blind-gt-review-v1",
+  "updated_at": "2026-11-26T13:46:17.788582+00:00",
+  "decisions": {
+    "PQHiBa179Ew_00": {
+      "source_id": "PQHiBa179Ew_00",
+      "cohort": "blind_unified_54",
+      "original_annotation": {
+        "hidden_cohort": "C_ACCIDENT"
+      },
+      "human_confirmed_collision": true,
+      "events": [
+        {
+          "event_id": "PQHiBa179Ew_00_gt_ev_01",
+          "corrected_impact_frame": 168,
+          "corrected_timestamp_s": 5.5975,
+          "timestamp_uncertainty_s": 0.0,
+          "optional_region_norm": [
+            0.5628342245989305,
+            0.7344028520499108,
+            0.6310160427807486,
+            0.7843137254901961
+          ]
+        }
+      ],
+      "review_status": "confirmed_collision",
+      "review_notes": "",
+      "annotation_version": "blind-gt-review-v1",
+      "updated_at": "2026-11-26T13:46:17.788582+00:00"
+    }
+  }
+}

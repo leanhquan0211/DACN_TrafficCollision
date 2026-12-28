@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "decisions": [
+    {
+      "video": "CADP_001407",
+      "status": "verified",
+      "reviewer": "Codex · rà trực quan",
+      "review_basis": "author_GT_with_visual_mapping",
+      "notes": "So 35 frame liên tiếp. Track 1 đi theo xe buýt GT 0 và track 26 đi theo ô tô GT 2 qua đoạn Colliding đã xác nhận.",
+      "track_ids": [
+        1,
+        26
+      ],
+      "reviewed_frames": [
+        96,
+        130
+      ],
+      "evidence": "outputs/data_audits/v005_b2_pair_readiness/cadp_pair_review.jpg",
+      "evidence_sha256": "5bfb0d6c9551f777570dfef5822a63d355d490c372eabee428b6acf328cd1f4c",
+      "participants": [
+        "GT 0: xe buýt trắng-đỏ",
+        "GT 2: ô tô con màu be"
+      ],
+      "cache_sha256": "a0e4c0cc6c660549de330c6db75432fdfd692c8c5ee71b2e653ab8321cd3ee92",
+      "video_sha256": "f538a825596dc7601ddcf6fe27e61b855523cc4b34ad24d17fd8f6889ad224f4",
+      "camera_group": "visual-local:CADP_001407"
+    },
+    {
+      "video": "HSDqCUHuz8Q_0_00",
+      "status": "verified",
+      "reviewer": "Codex · rà trực quan",
+      "review_basis": "author_impact_and_visual_pair_review",
+      "notes": "So các frame 62, 65, 67, 70. Tại impact hai xe đi vào cùng vùng tác giả, duy trì danh tính quan sát. Nhãn giới hạn ở frame 67.",
+      "track_ids": [
+        1,
+        27
+      ],
+      "reviewed_frames": [
+        67,
+        67
+      ],
+      "evidence": "outputs/data_audits/v005_b2_pair_readiness/accident_pair_review.jpg",
+      "evidence_sha256": "67c9e371b976d4cbf6844d561e84c0c029051da3d186f5fb4334dcce35ad1160",
+      "participants": [
+        "xe màu bạc bên trái, đối tượng track 1",
+        "xe màu tối tiến sát từ bên phải, đối tượng track 27"
+      ],
+      "cache_sha256": "23072e74a0edb810530f42df755cd370b09d977f75810604cf99d1bc7c40f4af",
+      "video_sha256": "1fc7ab298851cc5319be4031424cbfdd526946ed5f0103df814bc69fbcfa137e",
+      "camera_group": "visual-local:HSDqCUHuz8Q_0_00"
+    },
+    {
+      "video": "video24_00",
+      "status": "verified",
+      "reviewer": "Codex · rà trực quan",
+      "review_basis": "author_impact_and_visual_pair_review",
+      "notes": "So các frame 85, 87, 89, 92. Track 10 và 18 bám hai xe tương tác ở vùng tác giả tại frame 89. Chỉ xác minh endpoint đó.",
+      "track_ids": [
+        10,
+        18
+      ],
+      "reviewed_frames": [
+        89,
+        89
+      ],
+      "evidence": "outputs/data_audits/v005_b2_pair_readiness/accident_pair_review.jpg",
+      "evidence_sha256": "67c9e371b976d4cbf6844d561e84c0c029051da3d186f5fb4334dcce35ad1160",
+      "participants": [
+        "sedan trắng bên phải, đối tượng track 10",
+        "xe có mui sáng phía trái, đối tượng track 18"
+      ],
+      "cache_sha256": "9853665820bcf5a1aec32d568b10afeba19c5c1bb24ac80d3c273154215b7830",
+      "video_sha256": "34d9e92075606c432b2d07e736936bf879586a6eaa2de8d390981ec42ad4921f",
+      "camera_group": "visual-local:video24_00"
+    },
+    {
+      "video": "ALFF5620ljk_10_00",
+      "status": "rejected",
+      "reviewer": "Codex · rà trực quan",
+      "review_basis": "author_impact_and_visual_pair_review",
+      "notes": "Đề xuất track 1/89 nằm bên trái ảnh tại frame 159. Vùng impact gốc ở phía phải và không khớp cặp đề xuất. Loại cặp này, giữ nhãn va chạm của clip.",
+      "track_ids": [
+        1,
+        89
+      ],
+      "reviewed_frames": [
+        159,
+        159
+      ],
+      "evidence": "outputs/data_audits/v005_b2_pair_readiness/accident_pair_review.jpg",
+      "evidence_sha256": "67c9e371b976d4cbf6844d561e84c0c029051da3d186f5fb4334dcce35ad1160",
+      "participants": [],
+      "cache_sha256": "38cf18a62099ebb91fc2ddf840fd41fb3f341a3014fca6b66346a45735d94e21",
+      "video_sha256": "383c85ba5706d8bfc0e48a145310d0c5fb52c192687aa99a95b467118acd4243",
+      "camera_group": null
+    }
+  ]
+}

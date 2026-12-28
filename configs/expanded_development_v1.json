@@ -1,0 +1,16 @@
+{
+  "version": "expanded-dev-pts-v1",
+  "impact_detection_post_s": 0.5,
+  "early_window_s": 0.5,
+  "interval_post_grace_s": 0.0,
+  "scope": "Development only. One event per labeled positive. B0 train overlap is recorded. Author test and unopened project holdouts are excluded.",
+  "timebase": "Relative MP4 presentation PTS. Lead/delay are display seconds, not original camera time.",
+  "matching": "First new scene alert in [impact, impact+0.5s], or in the reviewed collision interval, matches detection. An edge within 0.5s before label counts separately as early only if raw branch still fires at label. Earlier edges and post-window edges remain unknown on positive clips. Full windows are screened independently of prediction.",
+  "alternatives": {
+    "B1 EMA": "Existing causal EMA, unchanged alpha and operating threshold",
+    "B2 history": "Existing 0.25s pair-history trial and continuity reset",
+    "B2 coherent": "Same history gate plus overlap and approach in the existing two-frame confirmation",
+    "Fusion AND history": "Require B1 and the history-gated B2 on the same frame"
+  },
+  "sources": ["https://arxiv.org/html/2604.09819v1#S5.SS1", "https://arxiv.org/html/2208.06461v1#S2.SS3", "https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc314.htm"]
+}

@@ -71,3 +71,4 @@ frontend/.browser-temp/
 frontend/.npm-cache/
 frontend/*.tsbuildinfo
 frontend/congcu.txt
+node_modules/

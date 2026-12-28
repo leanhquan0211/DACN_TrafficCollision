@@ -4,6 +4,19 @@
 
 **Output mới:** đọc [kiến trúc artifact](../docs/STORAGE_ARCHITECTURE.md). Dùng `vNNN_short_description` trong nhánh baseline/shared/system/audit phù hợp; `--output` cũ dưới `outputs/training`, `outputs/audits` hoặc root `outputs` sẽ bị các entry point đã chuyển từ chối. Lệnh `run_all.py` giờ mặc định lưu tại `outputs/system_evidence/v002_vehicle_preview/<tên-video>/`; không truyền `--output-dir outputs`.
 
+## Nghiên cứu parity và phạm vi nhãn sau E4
+
+| Công cụ | Phạm vi |
+| --- | --- |
+| [kaggle_e4_parity_probe.py](maintenance/kaggle_e4_parity_probe.py) | Probe inference độc lập: pixel video, PNG lossless, tensor FP32, dense prediction và NMS; không train. |
+| [analyze_e4_parity_probe.py](maintenance/analyze_e4_parity_probe.py) | So đối chứng CPU/T4, kiểm đủ record và tách sai số tọa độ khỏi confidence. |
+| [prepare_e4_decoder_pin.py](maintenance/prepare_e4_decoder_pin.py) | Chuẩn bị process pin decoder riêng và manifest pixel qua file scratch. |
+| [verify_e4_decoder_pin.py](maintenance/verify_e4_decoder_pin.py) | Kiểm pixel, clock, score, track/candidate và cảnh báo của pilot đã nhận. |
+| [ffmpeg_pixel_contract.py](maintenance/ffmpeg_pixel_contract.py) | So matrix auto/BT601 trên video thật bằng exact BGR hash; CPU-only, raw pipe không mang PTS. |
+| [audit_scene_point_supervision.py](maintenance/audit_scene_point_supervision.py) | Kiểm scene impact point theo nguồn/hash/review; không tạo dense negatives hoặc release train. |
+
+Các audit/preparer gắn version cụ thể, từ chối ghi đè kết quả đã có. Đọc trạng thái và JSON trong [WORKLOG.md](../WORKLOG.md) trước khi chạy; thí nghiệm mới phải cấp version qua storage/registry. Mọi train/resume mới chỉ trên Kaggle miễn phí.
+
 ## Migration output đã kiểm hash
 
 Năm nhóm B2/evaluator/evidence/audit DETRAC đã chuyển vật lý; [bảng cũ → mới và nhóm giữ lại](../frontend/README.md#migration-vật-lý-0511-và-phần-giữ-lại). Công cụ đọc manifest `outputs/audits/storage_migration_v1/manifest.json` (bị Git ignore). Chạy từ gốc project:
@@ -16,6 +29,8 @@ Năm nhóm B2/evaluator/evidence/audit DETRAC đã chuyển vật lý; [bảng c
 `--apply --group <tên>` chuyển một nhóm có trong `--help` và dừng nếu destination đã tồn tại khác trạng thái manifest. `--rollback --group <tên>` rename ngược sau kiểm SHA, không xóa file; cần kiểm lại liên kết tài liệu đã sửa theo đường dẫn mới. B0/B1 không có trong danh sách nhóm được phép của công cụ này.
 
 ## B2 pipeline và dữ liệu temporal — lượt tiếp theo
+
+B2 vận hành chạy độc lập với `run_b2_collision.py --baseline`. Chấm đúng cặp dùng `evaluate_b2_pairs.py`. [Bản bàn giao với lệnh chạy](../docs/B2_BASELINE_FINAL.md). Hai bản PTS dùng để đối chứng development. [Kết quả replay PTS](../docs/B2_COLLISION_VERIFIER.md).
 
 Lệnh chạy **toàn bộ video** sau xuất track/motion, FSM, ảnh JPEG, clip MP4 và `summary.json`. Thay đường dẫn output bằng tên **chưa tồn tại**; đây là pipeline offline hai lượt, clip được kiểm đọc lại và không có ý nghĩa là dự đoán tai nạn đã xác minh.
 

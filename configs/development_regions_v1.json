@@ -1,0 +1,17 @@
+{
+  "version": "development-regions-v1",
+  "base": "v010_development_batch",
+  "protocol": "expanded-dev-pts-v1",
+  "baseline": "B1",
+  "confidence": 0.27,
+  "confirm_hits": 3,
+  "confirm_window": 5,
+  "minimum_iou": 0.30,
+  "maximum_center_distance_in_box_diagonals": 0.55,
+  "minimum_area_ratio": 0.35,
+  "center_only_max_gap_s": 0.25,
+  "duplicate_iou": 0.60,
+  "diagnostic_iou": 0.50,
+  "decisions": "Compare fixed settings on v010 development. Preserve the original five-frame startup and per-video quiet-frame count. A local edge requires a current detection. Spatial checks use the box at an observed frame and never replace temporal TP/FP.",
+  "sources": ["https://arxiv.org/abs/1602.00763", "https://arxiv.org/abs/2110.06864", "https://arxiv.org/html/2604.09819v1", "https://ankitshah009.github.io/accident_forecasting_traffic_camera.html"]
+}

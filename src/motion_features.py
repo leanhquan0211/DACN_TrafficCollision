@@ -25,7 +25,7 @@ class MotionFeatures:
         self.history = {}
         self.previous_frame = None
 
-    def step(self, frame, observations):
+    def step(self, frame, observations, timestamp_s=None):
         if self.previous_frame is not None and frame <= self.previous_frame:
             raise ValueError('Frames must be strictly increasing')
         if self.previous_frame is not None and frame != self.previous_frame + 1:
@@ -47,9 +47,18 @@ class MotionFeatures:
             old = self.history.get(ident)
             valid = bool(old and old['frame'] == frame-1)
             vx, vy = (point[0]-old['point'][0], point[1]-old['point'][1]) if valid else (None, None)
+            # Với replay PTS, đổi dịch chuyển sang bước thời gian danh nghĩa của ngưỡng cũ.
+            dt = timestamp_s-old['timestamp'] if valid and timestamp_s is not None else None
+            ref_dt = 1/self.cfg['reference_fps'] if dt is not None else None
+            if dt is not None:
+                if dt <= 0:
+                    raise ValueError('Timestamps must be strictly increasing')
+                vx, vy = vx*ref_dt/dt, vy*ref_dt/dt
             speed = math.hypot(vx, vy) if valid else None
             prior_velocity_valid = bool(valid and old['speed'] is not None)
             change = abs(speed-old['speed']) if prior_velocity_valid else None
+            if change is not None and dt is not None:
+                change *= 2*ref_dt/(dt+old['dt'])
             direction = None
             if prior_velocity_valid and speed > 1e-6 and old['speed'] > 1e-6:
                 cos = (vx*old['vx']+vy*old['vy'])/(speed*old['speed'])
@@ -60,7 +69,8 @@ class MotionFeatures:
                          observed=True, velocity_valid=valid, history_valid=prior_velocity_valid,
                          vx_per_frame=vx, vy_per_frame=vy, speed_per_frame=speed,
                          speed_change_per_frame=change, direction_change_radians=direction, track_age=age)
-            self.history[ident] = dict(frame=frame, point=point, vx=vx, vy=vy, speed=speed, age=age)
+            self.history[ident] = dict(frame=frame, point=point, vx=vx, vy=vy, speed=speed, age=age,
+                                       timestamp=timestamp_s, dt=dt)
             tracks.append(track)
         # Không nội suy ID bị mất; lần quan sát sau gap được đánh dấu thiếu lịch sử.
         missing_ids = sorted(k for k, v in self.history.items() if v['frame'] == frame-1 and k not in seen)

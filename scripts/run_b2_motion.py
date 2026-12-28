@@ -28,6 +28,29 @@ def sha(path):
     return h.hexdigest()
 
 
+def track_frame(model, features, cfg, device, classes, frame_index, frame):
+    """Dùng chung ByteTrack và đặc trưng B2 cho CLI cũ và phân tích kết hợp."""
+    height, width = frame.shape[:2]
+    result = model.track(frame, persist=True, tracker=cfg['tracker'], device=device,
+                         imgsz=cfg['imgsz'], classes=classes, verbose=False)[0]
+    observations = []
+    boxes = result.boxes
+    without_id = len(boxes) if boxes is not None and boxes.id is None else 0
+    invalid = 0
+    if boxes is not None and boxes.id is not None:
+        for xyxy, ident, cls, conf in zip(boxes.xyxy.cpu().tolist(), boxes.id.cpu().tolist(),
+                                          boxes.cls.cpu().tolist(), boxes.conf.cpu().tolist()):
+            box = [max(0., min(1., value/size)) for value, size in zip(xyxy, (width, height, width, height))]
+            if box[0] >= box[2] or box[1] >= box[3]:
+                invalid += 1
+                continue
+            observations.append(dict(track_id=int(ident), class_name=str(model.names[int(cls)]),
+                                     confidence=conf, bbox_norm=box))
+    item = features.step(frame_index, observations)
+    item['detections_without_id'] = without_id
+    return item, invalid
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('video', type=Path)
@@ -69,25 +92,10 @@ def main():
             if not ok:
                 termination = 'decoder_end_or_error'
                 break
-            height, width = frame.shape[:2]
-            result = model.track(frame, persist=True, tracker=cfg['tracker'], device=device,
-                                 imgsz=cfg['imgsz'], classes=classes, verbose=False)[0]
-            observations = []
-            boxes = result.boxes
-            detections_without_id = len(boxes) if boxes is not None and boxes.id is None else 0
-            if boxes is not None and boxes.id is not None:
-                for xyxy, ident, cls, conf in zip(boxes.xyxy.cpu().tolist(), boxes.id.cpu().tolist(), boxes.cls.cpu().tolist(), boxes.conf.cpu().tolist()):
-                    x1, y1, x2, y2 = xyxy
-                    box = [max(0., min(1., x1/width)), max(0., min(1., y1/height)),
-                           max(0., min(1., x2/width)), max(0., min(1., y2/height))]
-                    if box[0] >= box[2] or box[1] >= box[3]:
-                        invalid += 1
-                        continue
-                    observations.append(dict(track_id=int(ident), class_name=str(model.names[int(cls)]), confidence=conf, bbox_norm=box))
-            item = features.step(frame_count, observations)
+            item, invalid_count = track_frame(model, features, cfg, device, classes, frame_count, frame)
+            invalid += invalid_count
             # FPS container chỉ mô tả file; không suy timing gốc nếu chưa xác minh.
-            item.update(video_id=args.video.stem, camera_id=None, timestamp_s=None, timebase='frame_index_only',
-                        detections_without_id=detections_without_id)
+            item.update(video_id=args.video.stem, camera_id=None, timestamp_s=None, timebase='frame_index_only')
             pair_count += len(item['candidates'])
             out.write(json.dumps(item, ensure_ascii=False, allow_nan=False)+'\n')
             frame_count += 1

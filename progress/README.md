@@ -265,3 +265,7 @@ Các file 19/10 và 17/10 từng được hợp nhất theo quy ước một ng�
 ### Còn thiếu và bước tiếp theo
 - Việc cụ thể, điều kiện đạt; ghi giới hạn còn tồn tại.
 ```
+# Cập nhật trình bày tiến độ
+
+**10/11/2026 — bản slide báo cáo giảng viên:** [PDF 10 slide](../docs/SLIDE_TIEN_DO_DACN_NGAN.pdf) tóm gọn tiến độ B0/B1/B2 và hạ tầng đánh giá theo artifact, registry và nhật ký đến 06/11. B0 mAP50 70,64% là validation ảnh; B1 replay 4.845 frame chưa phải benchmark sự kiện; B2 có evidence nhưng báo sai nhiều; T0/GRU chưa có kết quả huấn luyện đáng tin cậy. [PDF 14 slide cũ](../docs/SLIDE_TIEN_DO_DACN.pdf) được giữ nguyên. Đây là cập nhật tài liệu, không thay trạng thái nghiệm thu baseline hay mở run; [nhật ký ngày](2026-11-10.md).
+

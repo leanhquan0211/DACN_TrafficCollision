@@ -73,6 +73,13 @@ def output_path(root: Path, category: str, version: str, *, baseline: str | None
     return inside(root, target / child) if child is not None else target
 
 
+def processed_release_path(root: Path, version: str) -> Path:
+    """Shared derived data release, separate from baseline checkpoints/output."""
+    if not VERSION.fullmatch(version):
+        raise ValueError('Release version must be vNNN_short_description')
+    return inside(root, Path('data/processed') / version)
+
+
 def require_output_path(root: Path, reference: str | Path, category: str,
                         *, baseline: str | None = None, allow_version_root: bool = True) -> Path:
     """Từ chối ghi vào outputs/training, audits, kaggle và đường dẫn ngoài project."""

@@ -1,0 +1,35 @@
+{
+  "experiment": "region-dedup-development-v1",
+  "source": "v011_development_batch",
+  "declared_before_replay": "2026-11-22 Asia/Bangkok",
+  "development_report_sha256": "3dc09d1f9f5792bea948c777250fa3764ecb283e7dabdaf64b1433dcd027342a",
+  "region_tracks_sha256": "e6daf0682c63905f3988c7991494341ed0ecd79cb257518354ae62f013e757a5",
+  "evaluator_sha256": "269ede69de2eeb600a8e2075ec850cb07c0e117a17ab2c5a8e69ce6dbba89544",
+  "checkpoint_sha256": "c1fdd6dcbb09d8d2c3dae4c2c90dfcf4189fac88980c045c3eff095dba019302",
+  "confidence": 0.27,
+  "video_count": 112,
+  "baseline_methods": ["B1", "B1 region-aware"],
+  "variants": {
+    "Dedup spatial": {"use_tracks": false},
+    "Dedup spatial + track": {"use_tracks": true}
+  },
+  "spatial": {"min_iou": 0.50, "max_gap_s": 4.0},
+  "track": {"min_box_iou": 0.30, "min_step_iou": 0.20, "max_gap_s": 2.25},
+  "rationale": [
+    "Use v011 diagnostic IoU 0.50; require overlap with the first and latest edge of the same group to resist spatial drift.",
+    "The 4 s spatial limit covers repeated shoulder-light edges described in v006; this is development-derived, so require leave-one-out and improvement on multiple negative clips.",
+    "Compare with one extension using uniquely overlapping observed ByteTrack IDs at both ends, continuous matched observations, and smooth boxes. The 2.25 s limit covers the known 52-frame fragment example at 25 fps with a small margin.",
+    "Only suppress the new edge. Keep region signals and the episode endpoints, thresholds, and evaluator fixed. No impact or future frame enters the suppression decision."
+  ],
+  "acceptance": {
+    "min_improved_negative_clips": 2,
+    "negative_fp_hour_strictly_below_region_baseline": true,
+    "improves_every_leave_one_negative_clip_out": true,
+    "zero_lost_region_matched_events": true,
+    "zero_lost_temporal_tp": true,
+    "zero_spatially_distinct_labeled_events_merged": true,
+    "repetitions_must_decrease": true,
+    "comparison_for_acceptance": "Relative to region-aware v011; SceneAlerts remains an external comparator.",
+    "stop_rule": "Reject an arm that fails any gate or the two-region and track-fragment fixtures. Inspect paired event IDs and locations. No additional parameter sweep."
+  }
+}

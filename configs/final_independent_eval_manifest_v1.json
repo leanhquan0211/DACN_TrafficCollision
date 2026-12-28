@@ -1,0 +1,37 @@
+{
+  "schema_version": "final-independent-eval-manifest-v1",
+  "status": "LOCKED_UNOPENED_WAIT_USER_CONFIRMATION",
+  "positive_cohort": {
+    "name": "reserved_project_eval",
+    "manifest_path": "outputs/data_audits/v015_kaggle_manifests/reserved_project_eval_manifest.json",
+    "manifest_sha256": "b7f528da0c227313c44780d26cf46148fbfce842ae5c20dccf13ba0fc7d10d4f",
+    "video_count": 50,
+    "source_group_count": 50,
+    "overlap_with_v026_train_videos": [],
+    "overlap_with_v026_train_groups": [],
+    "overlap_with_75_dev_calibration": [],
+    "note": "50 reserved ACCIDENT author-train sources never used in T0/B3 training or dev calibration; check B0 image training source list before claiming B0 independence."
+  },
+  "negative_cohort": {
+    "name": "locked_tad_test_normal",
+    "count": 5,
+    "clips": [
+      "videox_test_F10.mp4",
+      "videox_test_F11.mp4",
+      "videox_test_F3.mp4",
+      "videox_test_F4.mp4",
+      "videox_test_F9.mp4"
+    ],
+    "note": "5 locked TAD/test/normal clips. Because 5 clips have limited scenario diversity, supplement with untouched UA-DETRAC test sequences before final deployment claims."
+  },
+  "quarantine_cohort_v009": {
+    "count": 31,
+    "status": "QUARANTINED_DO_NOT_OPEN_OR_COUNT_AS_APPROVED"
+  },
+  "human_gt_review_protocol": {
+    "blind_gt_only": true,
+    "hide_model_predictions": true,
+    "preserve_original_and_corrected": true,
+    "no_post_eval_threshold_tuning": true
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "laqun0211/dacn-v033-final-eval-b1",
+  "title": "DACN v033 Final Eval Batch 1",
+  "code_file": "v033_eval_b1.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "laqun0211/dacn-v033-eval-code-bundle",
+    "laqun0211/dacn-v033-media-b1"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

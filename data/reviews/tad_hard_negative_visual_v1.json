@@ -1,0 +1,24 @@
+{
+  "annotation_version": "tad-dev-visible-hard-negatives-v1",
+  "candidate_manifest_sha256": "888e6b6ce24d64079bec4f09be8f54f69fd02a187a1815884feccbc08797d49b",
+  "scope": "The target frame and two temporal context frames were reviewed. Whole-clip collision labels were not inferred. Camera groups are provisional visual IDs.",
+  "decisions": {
+    "20220518_acci-bg12_f000126": {"review_status":"verified_negative","nuisance":"headlight_glare","camera_group":"tad_bg12_parallel_highway","visual_basis":"Vehicles and bright headlights move through their lanes across the three frames."},
+    "20220518_acci-bg16_f000038": {"review_status":"verified_negative","nuisance":"edge_crop_motion_blur","camera_group":"tad_bg16_building_highway","visual_basis":"White vehicle passes the foreground edge; vehicles nearby keep their lanes."},
+    "20220518_acci-bg18_f000356": {"review_status":"verified_negative","nuisance":"close_vehicles","camera_group":"tad_bg18_apartment_highway","visual_basis":"The two vehicles remain distinct in the surrounding frames and continue along the highway."},
+    "20220518_acci-bg20_f000230": {"review_status":"verified_negative","nuisance":"wet_road","camera_group":"tad_bg20_exit_gore","visual_basis":"A single car passes the wet exit gore, with clear space around it."},
+    "20220518_acci-bg24_f000432": {"review_status":"verified_negative","nuisance":"wet_road","camera_group":"tad_bg24_arched_fence","visual_basis":"The red vehicle in the highlighted area continues in its lane; no visible contact with nearby vehicles."},
+    "20220518_acci-bg36_f000534": {"review_status":"uncertain","nuisance":"fog_and_edge_crop","camera_group":"tad_bg36_fog_river","visual_basis":"The close white car passes normally, but fog obscures the far roadway."},
+    "20220518_acci-bg52_f000123": {"review_status":"verified_negative","nuisance":"close_vehicles","camera_group":"tad_bg52_maintenance_vehicle","visual_basis":"The small white van and dark car pass in adjacent lanes; the stopped maintenance truck is on the other carriageway."},
+    "20220620_acci-bg20_f000226": {"review_status":"uncertain","nuisance":"shoulder_incident_context","camera_group":"tad_jun_bg20_shoulder_zoom","visual_basis":"Passing truck is separate from a stopped shoulder vehicle, but a warning triangle and incomplete view leave incident context unclear."},
+    "20220620_acci-bg22_f000094": {"review_status":"verified_negative","nuisance":"wet_road","camera_group":"tad_jun_bg22_wet_curve","visual_basis":"Two blue vehicles remain distinct and advance on the wet bend across the surrounding frames."},
+    "20220620_acci-bg3_f000151": {"review_status":"verified_negative","nuisance":"edge_crop_motion_blur","camera_group":"tad_jun_bg3_wide_highway","visual_basis":"An isolated white car passes out of the bottom edge with no nearby vehicle."},
+    "20220620_acci-bg5_f000123": {"review_status":"uncertain","nuisance":"flashing_shoulder_and_edge_crop","camera_group":"tad_jun_bg5_overpass","visual_basis":"The boxed foreground car passes, but bright flashing lights obscure the shoulder; keep full-frame label open."},
+    "20220620_acci-bg7_f000175": {"review_status":"uncertain","nuisance":"occluding_large_vehicle","camera_group":"tad_jun_bg7_zoom","visual_basis":"Very tight crop and a large truck hide the separation from adjacent traffic at the target."},
+    "20230818_acci-bg_107_f000031": {"review_status":"verified_negative","nuisance":"headlight_glare","camera_group":"tad_aug_bg107_overhead_sign","visual_basis":"The lit truck moves alone on its visible section, with distant traffic following in lane."},
+    "20230818_acci-bg_15_f000003": {"review_status":"uncertain","nuisance":"night_glare_and_close_trucks","camera_group":"tad_aug_bg15_side_highway","visual_basis":"Bright reflections and overlap make the separation behind two trucks poorly visible in the target frame."},
+    "20230818_acci-bg_25_f000007": {"review_status":"verified_negative","nuisance":"edge_crop_motion_blur","camera_group":"tad_aug_bg25_power_pylon","visual_basis":"The near van enters the image and remains distinct from the adjacent truck."},
+    "20230818_acci-bg_59_f000063": {"review_status":"verified_negative","nuisance":"ordinary_truck","camera_group":"tad_aug_bg59_gantry","visual_basis":"The red truck travels independently through the highlighted lane with space around it."},
+    "20230818_acci-bg_71_f000118": {"review_status":"verified_negative","nuisance":"close_vehicles","camera_group":"tad_aug_bg71_bend_trucks","visual_basis":"Two trucks look overlapped in perspective, then their tracks visibly separate in different lanes."}
+  }
+}

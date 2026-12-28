@@ -9,7 +9,7 @@ export async function get<T>(url: string, signal?: AbortSignal): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export function useApi<T>(url: string, refreshSeconds = 0, enabled = true) {
+export function useApi<T>(url: string, refreshSeconds = 0, enabled = true, timeoutMs = 0) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -25,10 +25,12 @@ export function useApi<T>(url: string, refreshSeconds = 0, enabled = true) {
       if (pending) return
       pending = true
       try {
-        const result = await get<T>(url, controller.signal)
+        const signal = timeoutMs ? AbortSignal.any([controller.signal, AbortSignal.timeout(timeoutMs)]) : controller.signal
+        const result = await get<T>(url, signal)
         if (!controller.signal.aborted) { setData(result); setError(''); setReadAt(Date.now()) }
       } catch (cause) {
-        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Chưa kết nối được API.')
+        if (!controller.signal.aborted) setError(cause instanceof Error && cause.name === 'TimeoutError'
+          ? 'API không phản hồi đúng hạn.' : cause instanceof Error ? cause.message : 'Chưa kết nối được API.')
       } finally {
         pending = false
         if (!controller.signal.aborted) setLoading(false)
@@ -37,7 +39,7 @@ export function useApi<T>(url: string, refreshSeconds = 0, enabled = true) {
     void load()
     const timer = refreshSeconds ? window.setInterval(() => void load(), refreshSeconds * 1000) : undefined
     return () => { controller.abort(); if (timer) clearInterval(timer) }
-  }, [url, version, refreshSeconds, enabled])
+  }, [url, version, refreshSeconds, enabled, timeoutMs])
   return { data, error, loading, refresh, readAt }
 }
 
