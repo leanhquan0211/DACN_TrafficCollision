@@ -18,6 +18,9 @@ import torch
 assert torch.cuda.device_count() >= 2, 'Cần GPU T4 x2'
 
 CONFIGS = ['rgb', 'motion']
+# Tải trọng số trước, tránh hai tiến trình cùng tải một file (yolo26n dùng cho phép kiểm AMP).
+for weights in ('yolo11s.pt', 'yolo26n.pt'):
+    run(sys.executable, '-c', f"from ultralytics import YOLO; YOLO('{weights}')", cwd=REPO)
 source = next(pathlib.Path('/kaggle/input').rglob('clips.zip')).parent
 data = pathlib.Path('/tmp/data')
 similar = {row['clip_id'] for row in json.loads((source / 'report.json').read_text())['too_similar']}
@@ -38,7 +41,7 @@ def pipeline(device, name):
     script = ' && '.join(' '.join(step) for step in steps)
     log = open(f'/kaggle/working/{name}.log', 'w')
     return subprocess.Popen(['bash', '-c', script], cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
-                            env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(device)))
+                            env=dict(os.environ, CUDA_VISIBLE_DEVICES=str(device), WANDB_MODE='disabled'))
 
 
 jobs = [pipeline(device, name) for device, name in enumerate(CONFIGS)]
