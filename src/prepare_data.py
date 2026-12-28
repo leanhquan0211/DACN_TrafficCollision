@@ -5,6 +5,7 @@
 Đọc data/clips.csv. Mỗi clip va chạm trong tập train/val sinh ra:
   dương  5 ảnh trong 0,5 giây từ lúc va chạm, hộp là vùng va chạm của tác giả ACCIDENT;
   âm     6 ảnh trước va chạm ít nhất 0,5 giây và 5 ảnh sau va chạm ít nhất 1,5 giây.
+Mỗi clip bình thường cho tối đa 60 ảnh âm khi train, 16 khi kiểm tra.
 Ảnh âm lấy cùng cảnh với ảnh dương, nên YOLO phải học khoảnh khắc va chạm chứ không
 học kiểu ảnh của từng nguồn. Đây là nhãn suy ra từ mốc va chạm, không phải nhãn vẽ tay.
 """
@@ -25,7 +26,8 @@ from common import HZ, ROOT, make_input, require_kaggle, resize
 TAD_URL = ("https://drive.usercontent.google.com/download?id=14GNlNcWLzN-sbzvmrMuSbAg_rZZ5yd26"
            "&export=download&confirm=t")
 MODES = ("rgb", "motion")
-SIMILAR = 0.92  # tương quan nền từ mức này trở lên thì coi là cùng camera
+SIMILAR = {"ACCIDENT": 0.92, "TAD": 0.85}  # tương quan nền từ mức này trở lên thì coi là cùng camera
+NORMAL_SAMPLES = {"train": 60, "val": 16}  # số ảnh âm lấy từ mỗi clip bình thường
 AFTER_S = 8.0   # với clip train, chỉ đọc tới 8 giây sau va chạm
 
 
@@ -93,12 +95,12 @@ def sample_video(path, until_s: float | None = None):
     return frames, times, pts
 
 
-def choose_samples(times: list[float], impact_s: float | None, seed: str) -> tuple[list[int], list[int]]:
+def choose_samples(times: list[float], impact_s: float | None, seed: str, normal: int = 16) -> tuple[list[int], list[int]]:
     """Trả về (chỉ số mẫu dương, chỉ số mẫu âm)."""
     rng = random.Random(seed)
     every = range(len(times))
     if impact_s is None:
-        return [], sorted(rng.sample(every, min(16, len(times))))
+        return [], sorted(rng.sample(every, min(normal, len(times))))
     positive = [i for i in every if impact_s - 1e-6 <= times[i] <= impact_s + 0.5 + 1e-6]
     before = [i for i in every if times[i] <= impact_s - 0.5]
     after = [i for i in every if times[i] >= impact_s + 1.5]
@@ -128,7 +130,7 @@ def too_similar(records: list[dict]) -> list[dict]:
         return []
     match = np.array([r["background"] for r in train]) @ np.array([r["background"] for r in held]).T
     return [dict(clip_id=r["clip_id"], like=held[int(row.argmax())]["clip_id"], correlation=round(float(row.max()), 3))
-            for r, row in zip(train, match) if row.max() >= SIMILAR]
+            for r, row in zip(train, match) if row.max() >= SIMILAR[r["dataset"]]]
 
 
 def yolo_box(row: dict) -> str:
@@ -168,7 +170,7 @@ def process(row: dict, path: str, scratch: str) -> dict:
                 duration_s=pts[-1], native_frames=len(pts), samples=len(times), positive=0, negative=0, background=background(frames))
     with zipfile.ZipFile(Path(scratch) / f"{row['clip_id']}.zip", "w", zipfile.ZIP_STORED) as archive:
         if row["split"] in ("train", "val"):
-            positive, negative = choose_samples(times, impact, row["clip_id"])
+            positive, negative = choose_samples(times, impact, row["clip_id"], NORMAL_SAMPLES[row["split"]])
             info.update(positive=len(positive), negative=len(negative))
             for index in positive + negative:
                 name = f"{row['split']}/{row['clip_id']}_{index:04d}"

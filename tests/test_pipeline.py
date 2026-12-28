@@ -98,7 +98,7 @@ class PrepareTest(unittest.TestCase):
     def test_same_camera_is_detected(self):
         rng = np.random.default_rng(0)
         a, b = (rng.integers(0, 255, (90, 160, 3), np.uint8) for _ in range(2))
-        make = lambda name, split, image: dict(clip_id=name, split=split, background=prepare_data.background([image] * 3))
+        make = lambda name, split, image: dict(clip_id=name, split=split, dataset="ACCIDENT", background=prepare_data.background([image] * 3))
         found = prepare_data.too_similar([make("x", "train", a), make("y", "train", b), make("z", "val", a)])
         self.assertEqual([(r["clip_id"], r["like"]) for r in found], [("x", "z")])
 
@@ -120,6 +120,11 @@ class ProjectTest(unittest.TestCase):
         for config in (rgb, motion):
             get_cfg(overrides=dict(config["train"], imgsz=common.SIZE))
         self.assertEqual({k for k in rgb["train"] if rgb["train"][k] != motion["train"][k]}, {"hsv_h", "hsv_s"})
+        for name in ("motion_s2", "motion_m2"):
+            other = common.load_config(ROOT / f"configs/{name}.yaml")
+            get_cfg(overrides=dict(other["train"], imgsz=common.SIZE))
+            self.assertEqual((other["name"], other["mode"]), (name, "motion"))
+            self.assertLessEqual({k for k in motion["train"] if motion["train"][k] != other["train"][k]}, {"batch"})
 
     def test_heavy_work_refuses_to_run_locally(self):
         with mock.patch.dict(os.environ, clear=False):
