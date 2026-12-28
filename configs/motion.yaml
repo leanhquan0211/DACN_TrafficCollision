@@ -1,0 +1,27 @@
+# Phương pháp chính: YOLO nhìn ba thời điểm (t, t-0,2 giây, t-0,4 giây) trong ba kênh màu.
+name: motion
+mode: motion
+weights: yolo11s.pt   # trọng số COCO
+
+# Hai cấu hình giống hệt nhau, chỉ khác `mode`. Riêng motion phải tắt đổi màu ngẫu nhiên
+# (hsv_h, hsv_s) vì ba kênh màu đang mang thời gian.
+train:
+  epochs: 20
+  batch: 32
+  workers: 2
+  optimizer: SGD
+  lr0: 0.01
+  lrf: 0.05
+  cos_lr: true
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 2.0
+  mosaic: 0.5
+  close_mosaic: 5
+  scale: 0.3
+  hsv_h: 0.0
+  hsv_s: 0.0
+  hsv_v: 0.4
+  patience: 0         # chạy đủ 20 epoch, không dừng sớm
+  seed: 20261228
+  deterministic: true

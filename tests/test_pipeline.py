@@ -3,150 +3,131 @@ import csv
 import os
 from pathlib import Path
 import sys
-import tempfile
-from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-import check_data
 import common
+import evaluate
+import prepare_data
 import train
+
+TIMES = [i / 10 for i in range(100)]
+
+
+def clip(alert_at=(), impact=None, seconds=10.0):
+    """Clip giả có điểm cao đúng tại các thời điểm cho trước."""
+    count = int(seconds * 10)
+    times = [i / 10 for i in range(count)]
+    return dict(times=times, scores=[0.9 if round(t, 1) in alert_at else 0.0 for t in times],
+                impact_s=impact, duration_s=seconds)
+
+
+RULE = dict(conf=0.5, k=1, n=1, cooldown_s=0.0)
 
 
 class AlertRuleTest(unittest.TestCase):
     def fire(self, scores, **rule):
-        rule = common.AlertRule(**{**dict(conf=0.5, k=3, n=5), **rule})
-        return [i for i, score in enumerate(scores) if rule.step(score)]
+        return common.alerts_of(range(len(scores)), scores, dict(RULE, **rule))
 
-    def test_fires_once_when_k_of_n_reached(self):
-        self.assertEqual(self.fire([0, 0, 0.9, 0.9, 0.9, 0.9, 0.9]), [4])
+    def test_fires_once_per_rise(self):
+        self.assertEqual(self.fire([0, .9, .9, 0, .9]), [1, 4])
 
-    def test_waits_for_full_window(self):
-        self.assertEqual(self.fire([0.9] * 4), [])
-        self.assertEqual(self.fire([0.9] * 5), [4])
+    def test_k_of_n_ignores_single_noise(self):
+        self.assertEqual(self.fire([.9, 0, 0, .9, 0, .9, .9], k=3, n=4), [6])
 
-    def test_single_frame_noise_is_ignored(self):
-        self.assertEqual(self.fire([0, 0.9, 0, 0, 0, 0.9, 0, 0, 0, 0]), [])
+    def test_cooldown(self):
+        self.assertEqual(self.fire([.9, 0, .9, 0, 0, .9], cooldown_s=4), [0, 5])
 
-    def test_can_fire_again_after_turning_off(self):
-        self.assertEqual(self.fire([0.9] * 5 + [0] * 5 + [0.9] * 3), [4, 12])
-
-    def test_rejects_invalid_parameters(self):
-        for bad in (dict(k=6), dict(k=0), dict(conf=0)):
+    def test_invalid(self):
+        for bad in (dict(k=2), dict(conf=0), dict(cooldown_s=-1)):
             with self.assertRaises(ValueError):
                 self.fire([], **bad)
 
 
 class ScoreTest(unittest.TestCase):
-    def test_alert_in_window_is_true_positive(self):
-        result = common.score_video([10.2], 10.0, 0.5)
-        self.assertEqual((result["tp"], result["fp"], result["fn"], result["early"]), (1, 0, 0, 0))
-        self.assertAlmostEqual(result["delay_s"], 0.2)
+    def test_strict_and_legacy_differ_on_alerts_outside_window(self):
+        result = common.summarize([clip((2.0, 5.1, 5.4, 8.0), impact=5.0)], RULE)
+        self.assertEqual((result["tp"], result["fp"], result["fn"], result["legacy_fp"]), (1, 3, 0, 1))
+        self.assertAlmostEqual(result["mean_delay_s"], 0.1)
 
-    def test_early_late_and_duplicate_alerts_are_false(self):
-        early = common.score_video([9.9], 10.0, 0.5)
-        self.assertEqual((early["tp"], early["fp"], early["fn"], early["early"]), (0, 1, 1, 1))
-        self.assertEqual(common.score_video([10.6], 10.0, 0.5)["tp"], 0)
-        double = common.score_video([10.1, 10.4], 10.0, 0.5)
-        self.assertEqual((double["tp"], double["fp"]), (1, 1))
+    def test_early_alert_is_not_a_hit(self):
+        result = common.summarize([clip((4.9,), impact=5.0)], RULE)
+        self.assertEqual((result["tp"], result["fp"], result["fn"]), (0, 1, 1))
 
-    def test_summary(self):
-        rows = [dict(common.score_video([10.2], 10.0, 0.5), duration_s=20, is_collision=True),
-                dict(common.score_video([], 10.0, 0.5), duration_s=20, is_collision=True),
-                dict(common.score_video([3.0], None, 0.5), duration_s=1800, is_collision=False)]
-        total = common.summarize(rows)
-        self.assertEqual((total["tp"], total["fp"], total["fn"]), (1, 1, 1))
-        self.assertAlmostEqual(total["f1"], 0.5)
-        self.assertAlmostEqual(total["false_alerts_per_hour"], 2.0)
-        self.assertEqual(total["normal_videos_with_alert"], 1)
+    def test_normal_clip(self):
+        result = common.summarize([clip((1.0, 3.0), seconds=60.0)], RULE)
+        self.assertEqual((result["fp"], result["legacy_fp"], result["normal_clips_with_alert"]), (2, 2, 1))
+        self.assertAlmostEqual(result["false_alerts_per_normal_hour"], 120)
 
-    def test_only_normal_videos_has_no_recall(self):
-        total = common.summarize([dict(common.score_video([], None, 0.5), duration_s=60, is_collision=False)])
-        self.assertIsNone(total["recall"])
-        self.assertEqual(total["false_alerts_per_hour"], 0)
+    def test_rule_is_chosen_for_requested_metric(self):
+        clips = [clip((5.1,), impact=5.0), clip(seconds=30.0)]
+        self.assertEqual(common.summarize(clips, evaluate.choose_rule(clips, "f1"))["f1"], 1.0)
 
 
-class CheckDataTest(unittest.TestCase):
-    fields = ["split", "export_image", "export_label", "collision_label", "source_dataset",
-              "leakage_group", "image_sha256"]
+class InputTest(unittest.TestCase):
+    def test_motion_channels_are_three_moments(self):
+        frames = [np.full((4, 6, 3), v, np.uint8) for v in (10, 20, 30, 40, 50)]
+        image = common.make_input(frames, 4, "motion")
+        self.assertEqual((image.shape, image[0, 0].tolist()), ((4, 6, 3), [50, 30, 10]))
+        self.assertEqual(common.make_input(frames, 1, "motion")[0, 0].tolist(), [20, 10, 10])
+        self.assertIs(common.make_input(frames, 2, "rgb"), frames[2])
 
-    def build(self, folder, rows):
-        data = Path(folder)
-        with (data / "provenance.csv").open("w", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, self.fields)
-            writer.writeheader()
-            for i, (split, group, digest, label) in enumerate(rows):
-                row = dict(split=split, export_image=f"images/{split}/{i}.png", export_label=f"labels/{split}/{i}.txt",
-                           collision_label="positive" if label else "negative", source_dataset="X",
-                           leakage_group=group, image_sha256=digest)
-                for key, body in (("export_image", "x"), ("export_label", label)):
-                    (data / row[key]).parent.mkdir(parents=True, exist_ok=True)
-                    (data / row[key]).write_text(body, encoding="utf-8")
-                writer.writerow(row)
-        return check_data.check(data)[0]
-
-    def test_valid_dataset(self):
-        with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(self.build(folder, [("train", "a", "1", "0 .5 .5 .2 .2"), ("val", "b", "2", "")]), [])
-
-    def test_detects_leakage_and_duplicate_image(self):
-        with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual(len(self.build(folder, [("train", "a", "1", ""), ("val", "a", "1", "")])), 2)
-
-    def test_detects_bad_boxes(self):
-        for bad in ("0 .5 .5 .2", "1 .5 .5 .2 .2", "0 .95 .5 .2 .2", "0 .5 .5 0 .2"):
-            self.assertIsNotNone(check_data.label_error(bad), bad)
+    def test_resize_keeps_ratio(self):
+        self.assertEqual(common.resize(np.zeros((720, 1280, 3), np.uint8)).shape, (360, 640, 3))
 
 
-class TrainTest(unittest.TestCase):
-    def stop_epoch(self, fitness):
-        """Chạy đúng thứ tự của trainer Ultralytics với bộ dừng sớm thật."""
-        from ultralytics.utils.torch_utils import EarlyStopping
-        trainer = SimpleNamespace(epoch=0, stopper=EarlyStopping(patience=0))
-        callback = train.delayed_early_stop(start_epoch=20, patience=10)
-        for trainer.epoch, value in enumerate(fitness):
-            callback(trainer)
-            if trainer.stopper(trainer.epoch + 1, value):
-                return trainer.epoch + 1
-        return None
+class PrepareTest(unittest.TestCase):
+    def test_samples_respect_time_gaps(self):
+        positive, negative = prepare_data.choose_samples(TIMES, 5.0, "a")
+        self.assertEqual([TIMES[i] for i in positive], [5.0, 5.1, 5.2, 5.3, 5.4, 5.5])
+        self.assertTrue(all(TIMES[i] <= 4.5 or TIMES[i] >= 6.5 for i in negative))
+        self.assertIn(45, negative)
+        self.assertEqual(prepare_data.choose_samples(TIMES, 5.0, "a"), (positive, negative))
+        self.assertEqual(prepare_data.choose_samples(TIMES, None, "a")[0], [])
+        self.assertEqual(prepare_data.choose_samples(TIMES[:3], 0.0, "a"), ([0, 1, 2], []))
 
-    def test_early_stop_only_counts_after_epoch_20(self):
-        self.assertEqual(self.stop_epoch([0.5] + [0.1] * 60), 30)
-        self.assertIsNone(self.stop_epoch([i / 100 for i in range(1, 61)]))
-        self.assertEqual(self.stop_epoch([0.1] * 24 + [0.5] + [0.1] * 40), 35)
+    def test_box_stays_inside_image(self):
+        _, cx, cy, w, h = map(float, prepare_data.yolo_box(dict(x1="0.9", y1="0", x2="1", y2="0.02")).split())
+        self.assertGreaterEqual(min(cx - w / 2, cy - h / 2), -1e-6)
+        self.assertLessEqual(max(cx + w / 2, cy + h / 2), 1 + 1e-6)
 
-    def test_config_keys_are_valid_for_ultralytics(self):
+    def test_same_camera_is_detected(self):
+        rng = np.random.default_rng(0)
+        a, b = (rng.integers(0, 255, (90, 160, 3), np.uint8) for _ in range(2))
+        make = lambda name, split, image: dict(clip_id=name, split=split, background=prepare_data.background([image] * 3))
+        found = prepare_data.too_similar([make("x", "train", a), make("y", "train", b), make("z", "val", a)])
+        self.assertEqual([(r["clip_id"], r["like"]) for r in found], [("x", "z")])
+
+
+class ProjectTest(unittest.TestCase):
+    def test_splits_share_no_source(self):
+        with (ROOT / "data/clips.csv").open(encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len({r["clip_id"] for r in rows}), len(rows))
+        source = {}
+        for r in rows:
+            key = r["clip_id"][:11] if r["dataset"] == "ACCIDENT" else r["clip_id"]
+            source.setdefault(key, set()).add("train" if r["split"] == "train" else "held")
+        self.assertFalse([k for k, v in source.items() if len(v) > 1])
+
+    def test_configs_are_valid_and_differ_only_in_input(self):
         from ultralytics.cfg import get_cfg
-        config = common.load_config(ROOT / "configs/baseline.yaml")
-        get_cfg(overrides=dict(config["train"], patience=0, deterministic=True))
-        common.AlertRule(**config["alert"])
-        train.delayed_early_stop(**config["early_stop"])
+        rgb, motion = (common.load_config(ROOT / f"configs/{n}.yaml") for n in ("rgb", "motion"))
+        for config in (rgb, motion):
+            get_cfg(overrides=dict(config["train"], imgsz=common.SIZE))
+        self.assertEqual({k for k in rgb["train"] if rgb["train"][k] != motion["train"][k]}, {"hsv_h", "hsv_s"})
 
-    def test_refuses_to_train_outside_kaggle(self):
-        with mock.patch.dict(os.environ, clear=False), mock.patch.object(sys, "argv", ["train.py"]):
+    def test_heavy_work_refuses_to_run_locally(self):
+        with mock.patch.dict(os.environ, clear=False):
             os.environ.pop("KAGGLE_KERNEL_RUN_TYPE", None)
-            with self.assertRaises(SystemExit):
-                train.main()
-
-
-class VideoTest(unittest.TestCase):
-    def test_video_reader_with_fake_model(self):
-        import cv2
-        import numpy as np
-        boxes = SimpleNamespace(xyxy=np.array([[1., 2., 3., 4.]]), conf=np.array([0.9]))
-        model = SimpleNamespace(predict=lambda *a, **k: [SimpleNamespace(boxes=boxes)])
-        with tempfile.TemporaryDirectory() as folder:
-            path = str(Path(folder) / "clip.avi")
-            writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"MJPG"), 10, (64, 48))
-            for _ in range(6):
-                writer.write(np.zeros((48, 64, 3), np.uint8))
-            writer.release()
-            frames = list(common.run_video(model, path, 64, 0.5))
-        self.assertEqual(len(frames), 6)
-        self.assertAlmostEqual(frames[5][0], 0.5)
-        self.assertEqual(frames[0][2], [(1.0, 2.0, 3.0, 4.0, 0.9)])
+            for module, argv in ((train, ["--config", "configs/rgb.yaml", "--data", "x"]),
+                                 (prepare_data, ["--output", "x"]), (evaluate, ["infer", "--run", "x"])):
+                with mock.patch.object(sys, "argv", ["x", *argv]), self.assertRaises(SystemExit):
+                    module.main()
 
 
 if __name__ == "__main__":

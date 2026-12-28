@@ -1,0 +1,17 @@
+{
+  "id": "laqun0211/dacn-yolo-prepare",
+  "title": "DACN YOLO prepare",
+  "code_file": "prepare.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "picekl/accident",
+    "laqun0211/dacn-e4-ua-source-v075"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

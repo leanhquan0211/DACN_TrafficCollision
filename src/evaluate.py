@@ -1,89 +1,89 @@
-"""Bước 3 - Đánh giá model đã train. Chỉ chạy trên Kaggle.
+"""Bước 3 - Chấm model trên video.
 
-Trên ảnh:
-    python src/evaluate.py images --run outputs/a_baseline --data /kaggle/input/...
-
-Trên video (CSV gồm hai cột `path,impact_s`; để trống impact_s nếu video bình thường):
-    python src/evaluate.py videos --run outputs/a_baseline --videos videos.csv
+Chấm điểm từng mẫu (Kaggle, GPU):
+    python src/evaluate.py infer --run outputs/motion --clips /tmp/data --device 0
+Chọn quy tắc cảnh báo trên validation, khóa lại rồi mới chấm tập test (chỉ tính số, máy nào cũng chạy được):
+    python src/evaluate.py score --run outputs/motion
 """
 from __future__ import annotations
 
 import argparse
-from collections import Counter
-import csv
 import json
+from itertools import product
 from pathlib import Path
 
-from common import (AlertRule, load_config, project_path, require_kaggle, run_video,
-                    score_video, summarize)
-from train import write_data_yaml
+from common import load_config, make_input, require_kaggle, project_path, summarize
+
+CONFS = [0.01, 0.02, 0.03, 0.05, 0.07] + [round(i / 100, 2) for i in range(10, 96, 5)]
+K_OF_N = [(1, 1), (2, 2), (2, 3), (3, 3), (3, 4), (3, 5), (4, 5)]
+COOLDOWNS = [0.0, 1.0, 2.0, 5.0, 10.0, 30.0]
 
 
-def read_csv(path: Path) -> list[dict]:
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        return list(csv.DictReader(stream))
+def infer(run: Path, clips: Path, device: str, batch: int = 32) -> None:
+    """Ghi scores.json: hộp tin cậy nhất tại mỗi mẫu 0,1 giây của clip val và test."""
+    import cv2
+    from ultralytics import YOLO
+
+    mode = load_config(run / "config.yaml")["mode"]
+    model = YOLO(str(run / "weights/best.pt"))
+    records = [r for r in json.loads((clips / "clips.json").read_text(encoding="utf-8")) if r["split"] != "train"]
+    result = []
+    for number, record in enumerate(records, 1):
+        files = sorted((clips / "clips" / record["clip_id"]).glob("*.jpg"))
+        if len(files) != record["samples"]:
+            raise ValueError(f"{record['clip_id']}: có {len(files)} ảnh, cần {record['samples']}")
+        frames = [cv2.imread(str(path)) for path in files]
+        scores, boxes = [], []
+        for start in range(0, len(frames), batch):
+            images = [make_input(frames, i, mode) for i in range(start, min(start + batch, len(frames)))]
+            for output in model.predict(images, imgsz=640, conf=0.01, device=device, half=True, verbose=False):
+                top = int(output.boxes.conf.argmax()) if len(output.boxes) else None
+                scores.append(0.0 if top is None else round(float(output.boxes.conf[top]), 4))
+                boxes.append(None if top is None else [round(v, 4) for v in output.boxes.xyxyn[top].tolist()])
+        result.append(dict(record, scores=scores, boxes=boxes))
+        if number % 50 == 0:
+            print(f"{run.name}: {number}/{len(records)}", flush=True)
+    (run / "scores.json").write_text(json.dumps(result), encoding="utf-8")
 
 
-def evaluate_images(model, config: dict, run: Path, data: Path, split: str) -> dict:
-    """mAP/Precision/Recall, kèm tỉ lệ ảnh âm bị báo nhầm theo từng nguồn."""
-    imgsz = config["train"]["imgsz"]
-    box = model.val(data=str(write_data_yaml(data, run / f"dataset_{split}.yaml")), split=split, imgsz=imgsz).box
-    total, wrong = Counter(), Counter()
-    for row in read_csv(data / "provenance.csv"):
-        if row["split"] == split and row["collision_label"] == "negative":
-            result = model.predict(str(data / row["export_image"]), imgsz=imgsz,
-                                   conf=config["alert"]["conf"], verbose=False)[0]
-            total[row["source_dataset"]] += 1
-            wrong[row["source_dataset"]] += len(result.boxes) > 0
-    return dict(split=split, map50=float(box.map50), map50_95=float(box.map),
-                precision=float(box.mp), recall=float(box.mr),
-                negative_images={source: dict(total=total[source], false_alarm=wrong[source]) for source in total})
+def choose_rule(clips: list[dict], metric: str) -> dict:
+    """Quy tắc có `metric` cao nhất; bằng điểm thì ưu tiên ít báo nhầm."""
+    rules = [dict(conf=c, k=k, n=n, cooldown_s=cd) for c, (k, n), cd in product(CONFS, K_OF_N, COOLDOWNS)]
+    measured = [(summarize(clips, rule), rule) for rule in rules]
+    return max(measured, key=lambda item: (item[0][metric], -item[0]["fp"]))[1]
 
 
-def evaluate_videos(model, config: dict, videos: Path) -> dict:
-    """Chạy quy tắc cảnh báo trên từng video rồi chấm theo thời điểm va chạm."""
-    alert, results = config["alert"], []
-    for row in read_csv(videos):
-        path = Path(row["path"]) if Path(row["path"]).is_absolute() else videos.parent / row["path"]
-        impact = float(row["impact_s"]) if row["impact_s"].strip() else None
-        rule, alerts, last = AlertRule(**alert), [], 0.0
-        for time_s, _, boxes in run_video(model, path, config["train"]["imgsz"], alert["conf"]):
-            last = time_s
-            if rule.step(max((b[4] for b in boxes), default=0.0)):
-                alerts.append(time_s)
-        results.append(dict(path=row["path"], impact_s=impact, is_collision=impact is not None,
-                            duration_s=last, alerts_s=alerts,
-                            **score_video(alerts, impact, config["tolerance_s"])))
-    return dict(summary=summarize(results), videos=results)
+def score(run: Path) -> dict:
+    clips = json.loads((run / "scores.json").read_text(encoding="utf-8"))
+    splits = {name: [c for c in clips if c["split"] == name] for name in sorted({c["split"] for c in clips})}
+    report = {}
+    for name, metric in (("strict", "f1"), ("legacy", "legacy_f1")):
+        rule = choose_rule(splits["val"], metric)
+        report[name] = dict(rule=rule, chosen_on="val", results={s: summarize(c, rule) for s, c in splits.items()})
+        report[name]["results_window_2s"] = {s: summarize(c, rule, 2.0) for s, c in splits.items()}
+    (run / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=("images", "videos"))
-    parser.add_argument("--run", required=True, help="Thư mục kết quả train, có config.yaml và weights/best.pt")
-    parser.add_argument("--data", help="Thư mục dataset, dùng cho images")
-    parser.add_argument("--split", default="val", choices=("val", "test"))
-    parser.add_argument("--videos", help="File CSV path,impact_s, dùng cho videos")
+    parser.add_argument("step", choices=("infer", "score"))
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--clips", type=Path)
+    parser.add_argument("--device", default="0")
     args = parser.parse_args()
-    if args.mode == "videos" and not args.videos:
-        parser.error("videos cần --videos")
-    require_kaggle("Đánh giá")
-
     run = project_path(args.run)
-    config = load_config(run / "config.yaml")
-    target = run / (f"images_{args.split}.json" if args.mode == "images" else f"videos_{Path(args.videos).stem}.json")
-    if target.exists():
-        raise SystemExit(f"Đã có {target}, không ghi đè.")
-
-    from ultralytics import YOLO
-
-    model = YOLO(str(run / "weights/best.pt"))
-    if args.mode == "images":
-        report = evaluate_images(model, config, run, project_path(args.data or config["data"]), args.split)
-    else:
-        report = evaluate_videos(model, config, Path(args.videos).resolve())
-    target.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(report.get("summary", report), ensure_ascii=False, indent=2))
+    if args.step == "infer":
+        require_kaggle("Đánh giá hàng loạt")
+        infer(run, args.clips, args.device)
+        return 0
+    for name, part in score(run).items():
+        print(f"\n{run.name} | {name} | {part['rule']}")
+        for split, m in part["results"].items():
+            print(f"  {split:12} F1 {m['f1']:.4f}  P {m['precision']:.4f}  R {m['recall'] or 0:.4f}  "
+                  f"F1 cũ {m['legacy_f1']:.4f}  báo/phút {m['alerts_per_minute']:.2f}  "
+                  f"clip thường bị báo {m['normal_clips_with_alert']}/{m['normal_clips']}  "
+                  f"F1 cửa sổ 2s {part['results_window_2s'][split]['f1']:.4f}")
     return 0
 
 
