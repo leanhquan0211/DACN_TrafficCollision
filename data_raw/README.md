@@ -1,6 +1,6 @@
 # Dữ liệu gốc — chỉ lưu ở máy, không đưa lên Git
 
-Đặt file theo [bảng nguồn tải/vị trí chính xác](../docs/GETTING_STARTED.md#4-tải-dữ-liệu-đúng-vị-trí). Giữ nguyên tên ảnh/ZIP và cấu trúc DETRAC; không đổi tên gần giống để ép ghép nhãn.
+Đặt file theo [bảng nguồn tải/vị trí chính xác](https://github.com/leanhquan0211/DACN_TrafficCollision/blob/archive/full-research-2026-12-28/docs/GETTING_STARTED.md#4-tải-dữ-liệu-đúng-vị-trí). Giữ nguyên tên ảnh/ZIP và cấu trúc DETRAC; không đổi tên gần giống để ép ghép nhãn.
 
 ```text
 cadp/

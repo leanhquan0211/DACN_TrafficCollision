@@ -1,0 +1,41 @@
+# Lần A: fine-tune YOLOv8s trên bộ ảnh hiện có.
+# Lần B dùng bản sao của file này, chỉ đổi `data` và `name`.
+name: a_baseline
+data: data/processed/b0_s960_hardneg_v1/dataset   # trên Kaggle: truyền --data
+weights: yolov8s.pt                               # trọng số COCO
+
+# Recipe lấy từ run v014 (nhánh archive). Khác duy nhất: batch 8 + AMP cho GPU T4,
+# thay cho batch 2 + FP32 của laptop 4 GB.
+train:
+  epochs: 100
+  imgsz: 960
+  batch: 8
+  amp: true
+  workers: 2
+  optimizer: SGD
+  lr0: 0.001
+  lrf: 0.01
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 3.0
+  nbs: 64
+  mosaic: 0.5
+  close_mosaic: 10
+  scale: 0.3
+  mixup: 0.0
+  seed: 20261026
+
+# Dừng sớm: chỉ bắt đầu đếm sau epoch 20, rồi chờ 10 epoch không cải thiện.
+early_stop:
+  start_epoch: 20
+  patience: 10
+
+# Cảnh báo video: ít nhất k trong n frame gần nhất có hộp accident.
+# Giá trị kế thừa từ B0/B1 cũ; chọn lại trên validation cho model mới, rồi khóa trước khi test.
+alert:
+  conf: 0.27
+  k: 3
+  n: 5
+
+# Cảnh báo đúng = nằm trong khoảng [lúc va chạm, lúc va chạm + tolerance_s].
+tolerance_s: 0.5

@@ -1,80 +1,91 @@
-# DACN Traffic Collision
+# Phát hiện va chạm giao thông bằng YOLO
 
-Đồ án nghiên cứu phát hiện và cảnh báo va chạm xe–xe từ video CCTV cố định. Mục tiêu là hiểu liệu quỹ đạo và diễn biến chuyển động có giúp giảm báo sai, đồng thời đo chi phí của toàn hệ thống. Đã có đánh giá sự kiện E3/E4 với giới hạn nguồn, camera và runtime được công bố; chất lượng hiện tại chưa đủ để kết luận hệ thống hoạt động tốt hoặc giải quyết RQ1/RQ2.
+Đồ án chuyên ngành. Fine-tune một mô hình YOLOv8s để nhận ra vùng va chạm xe trong video CCTV cố định, rồi báo động khi vùng đó xuất hiện đủ nhiều frame.
 
-## Luồng xử lý
-
-```mermaid
-flowchart LR
-    A[Video CCTV] --> B[YOLO tìm phương tiện]
-    B --> C[ByteTrack giữ ID tạm]
-    C --> D[Cặp xe và đặc trưng chuyển động]
-    D --> E[Luật B2 / MLP T0 / GRU B3]
-    E --> F[FSM cảnh báo]
-    F --> G[Ảnh, clip và metadata]
-    H[B0: YOLO vùng accident] --> I[B1: lọc điểm theo thời gian]
-    I --> J[Evaluator sự kiện dùng chung]
-    F --> J
+```text
+Huấn luyện   ảnh va chạm + ảnh bình thường → fine-tune YOLO → best.pt
+Sử dụng      video → YOLO từng frame → có hộp "accident" ở ít nhất 3/5 frame gần nhất → cảnh báo
 ```
 
-YOLO vehicle pretrained tìm xe; B0 là detector `accident` riêng. ByteTrack gán ID tạm trong một video. Bbox chồng nhau, điểm luật hoặc cảnh báo thử nghiệm chưa tự chứng minh va chạm. Không suy FPS nguồn CADP từ FPS trình chiếu.
+## Câu hỏi của đồ án
 
-## Baseline và trạng thái
+**Thêm ảnh âm khó cùng cảnh có giúp YOLO giảm báo nhầm không?** Train hai lần với cùng cấu hình, chỉ khác dữ liệu:
 
-**06/12/2026:** Người dùng đã mở lại E4a–E4d, B0 hard-negative retrain tách biệt và đánh giá cuối. Trạng thái thực thi, chốt chống rò rỉ và số đo mới được ghi duy nhất tại [WORKLOG.md](WORKLOG.md#thực-thi-e4-được-mở-lại-06122026--asiabangkok); mốc tạm dừng v036 là lịch sử. Các artifact đã khóa vẫn bất biến.
+| Lần | Dữ liệu | Trạng thái |
+|---|---|---|
+| A | Bộ ảnh hiện có | Sẵn sàng, chưa train |
+| B | Bộ A + ảnh âm khó | Chưa có ảnh âm khó |
 
-**Chỉ dẫn hiện hành 07–09/12/2026:** nghiên cứu và kiểm chứng trước khi mở hướng tiếp theo. Mọi tính toán nặng, gồm train/resume, decode, trích đặc trưng, inference và đánh giá hàng loạt, chỉ trên Kaggle miễn phí; không chạy trên laptop. Cohort C và test E4 đã mở được giữ làm đối chứng/chẩn đoán, không gọi lại là test mới nguyên vẹn. Mục tiêu tiếp tục là Strict event F1 trên 0,50 ở cả hai cohort; chỉ được công bố đạt sau đo thực tế với cấu hình chọn trên validation. Quyết định, kiểm tra Kaggle, nguồn nghiên cứu và điều kiện chuyển bước nằm trong [WORKLOG.md](WORKLOG.md); không tạo nhật ký Markdown khác.
+Lý do chọn câu hỏi này: trong tập train, toàn bộ 1.122 ảnh va chạm đến từ ACCIDENT, nhưng chỉ 19 ảnh bình thường cũng đến từ ACCIDENT. Phần còn lại lấy từ TAD và UA-DETRAC. Mô hình có thể đang phân biệt nguồn ảnh thay vì phân biệt có va chạm hay không.
 
-Hướng nghiên cứu tiếp theo tách hai hợp đồng: pixel/decoder phải được kiểm trước khi so mô hình, và mốc impact của cảnh phải được phân biệt với nhãn danh tính cặp hoặc nhãn từng frame. Nhánh scene causal được ưu tiên kiểm có đối chứng để xử lý tình huống thiếu track; chưa chuyển nhãn điểm thành dense negatives hoặc nhận điểm số mục tiêu là kết quả. Căn cứ và điều kiện mở pilot nằm trong [WORKLOG.md](WORKLOG.md).
+Ảnh âm khó cần thêm là frame trước va chạm ít nhất 1 giây trong chính video đó, cảnh kẹt xe, xe che nhau và xe đỗ sát nhau.
 
-Decoder phải khai báo matrix/range và bảo toàn PTS. Chế độ tái lập màu của baseline lịch sử và chế độ diễn giải matrix metadata cho thí nghiệm mới được quản lý riêng; thay decoder không tự là cải tiến mô hình. [Hợp đồng pixel đã kiểm trên pilot development](outputs/system_evidence/v062_legacy_decoder_build_validation/decoder_contract.json) là căn cứ cho bước tích hợp, không thay snapshot hoặc số đo đã khóa.
+## Cấu trúc
 
-| Baseline | Vai trò | Trạng thái ngắn |
-| --- | --- | --- |
-| B0 | Detector vùng accident từng ảnh | Có frozen baseline và cặp clean-control/hard-negative mới; đã chấm sự kiện. Không suy chất lượng onset từ metric ảnh/clip. |
-| B1 | EMA hoặc k-of-N trên điểm B0 | Đã chấm parity và sự kiện không cap một cảnh báo nhân tạo. |
-| B2 | Vehicle YOLO + ByteTrack + luật chuyển động | Có cache/demo và đánh giá; còn giới hạn coverage/FP. [Báo cáo B2 lịch sử](docs/B2_BASELINE_FINAL.md) |
-| T0 | MLP trên đặc trưng cặp xe hiện tại/tổng hợp | Đã train E3/E4 và so sánh theo giao thức sự kiện; số đo và phạm vi trong worklog. |
-| B3 / T1 | GRU một chiều trên cửa sổ quá khứ | Đã train GRU/time-aware E3/E4; kết quả cửa sổ và toàn hệ thống phải báo riêng. |
+```text
+configs/baseline.yaml     cấu hình của một lần train
+src/check_data.py         1. kiểm bộ ảnh
+src/train.py              2. fine-tune YOLO
+src/evaluate.py           3. đánh giá trên ảnh và video
+src/predict_video.py      4. demo một video
+src/common.py             quy tắc cảnh báo và cách chấm điểm
+kaggle/train_yolo.ipynb   chạy bước 1 đến 3 trên Kaggle
+tests/                    kiểm phần logic, không cần GPU
+docs/                     báo cáo PDF
+reference/                tài liệu tham khảo và thuật ngữ
+data/  data_raw/  data_samples/  outputs/   dữ liệu và kết quả, chỉ nằm trên máy
+```
 
-Mở **[WORKLOG.md](WORKLOG.md)** để xem trạng thái hiện tại, quyết định đã chốt và bước tiếp theo. [Nhật ký cũ](progress/README.md) là tài liệu lịch sử. Hồ sơ sự kiện, nhãn và dữ liệu phải phân biệt nguồn tác giả, dữ liệu chưa rõ nhãn, validation và test độc lập.
+## Cách chạy
 
-## Bắt đầu trên máy mới
-
-Muốn xem cây gọn trong VS Code, mở [DACN_Explore.code-workspace](DACN_Explore.code-workspace); khi cần kiểm dataset/output lịch sử, mở [DACN_Full.code-workspace](DACN_Full.code-workspace). Output mới dùng [kiến trúc lưu artifact](docs/STORAGE_ARCHITECTURE.md) và [registry](data/registries/project_explorer.json); dashboard Explore có một tab **Tìm artifact** cho cả vị trí chuẩn và LEGACY.
-
-1. Đọc [GETTING_STARTED](docs/GETTING_STARTED.md): môi trường, các file cần tải, nguồn và vị trí lưu.
-2. Xem [catalog dữ liệu](data/download_catalog.json), rồi chạy `scripts/check_project_assets.py` theo hướng dẫn để kiểm file thật. Media, checkpoint và môi trường lớn không có sẵn sau khi clone Git.
-3. Xem [scripts/README](scripts/README.md) để chọn lệnh; không cần chạy tất cả. Đọc [AGENTS.md](AGENTS.md) và [workbook định hướng](YOLO_Lo_trinh_DACN.xlsx) trước khi thay đổi hướng, dữ liệu, model hoặc đánh giá.
-
-## Chạy dashboard local
-
-Từ PowerShell tại thư mục project:
+Cài đặt trên máy (Windows, Python 3.12):
 
 ```powershell
-py -3.12 -m venv .venv-dashboard
-.\.venv-dashboard\Scripts\python.exe -m pip install -r requirements-dashboard.txt
-Set-Location frontend
-npm ci
-npm run build
-Set-Location ..
-.\.venv-dashboard\Scripts\python.exe -X utf8 -B scripts/serve_dashboard.py
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Mở **[Khám phá đồ án](http://127.0.0.1:8765/explore)** để xem baseline, nguồn dữ liệu, version, cấu trúc và thuật ngữ. Dashboard chỉ đọc file/API; không điều khiển train. Cách chạy, cập nhật kiểm kê dung lượng và giới hạn xem tại [frontend/README.md](frontend/README.md).
+**Kiểm dữ liệu và chạy test** trên máy:
 
-## Đọc code theo thứ tự nào?
+```powershell
+.\.venv\Scripts\python.exe -X utf8 src/check_data.py
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
+```
 
-1. `scripts/run_all.py` và `scripts/inspect_video.py`: thứ tự chạy và cách kiểm video.
-2. `scripts/run_detection.py`, `scripts/run_tracking.py`, `src/video_pipeline.py`: frame → YOLO → ByteTrack → video kết quả. `persist=True` giữ tracker trong một video; khi đổi nguồn cần reset/tạo model mới.
-3. `src/b0_diagnostics.py`, `src/event_evaluator.py`: score frame, bộ lọc causal và ghép cảnh báo với sự kiện.
-4. `src/motion_features.py`, `src/alert_fsm.py`, `scripts/run_b2_system.py`: cặp xe, đặc trưng, FSM và evidence thử nghiệm.
+**Train và đánh giá** chỉ chạy trên Kaggle bản miễn phí. Mở `kaggle/train_yolo.ipynb`, bật GPU T4 và Internet, gắn dataset `dacn-b0-full-trainval-v1`, chọn Save & Run All. Notebook tự lấy code từ nhánh `yolo-only`.
 
-[Bản README trước khi rút gọn](docs/README_TRUOC_KHAM_PHA.md) giữ giải thích và ví dụ chi tiết lịch sử. Nguồn tra cứu chính: [literature review](reference/LITERATURE_REVIEW.md), [glossary](reference/GLOSSARY.md), [báo cáo](docs/BAO_CAO_TIEN_DO_DACN.md), [mục lục tài liệu](docs/README.md) và [hướng dẫn Kaggle](docs/kaggle_training.md).
+**Demo một video ngắn:**
 
-## Quy ước làm việc
+```powershell
+.\.venv\Scripts\python.exe -X utf8 src/predict_video.py video.mp4 --weights outputs/training/b0_s960_v1/weights/best.pt
+```
 
-- Phân biệt bbox, frame, clip và sự kiện; không biến vùng chưa gán nhãn thành negative hoặc lấy kết quả validation làm test độc lập.
-- Bảo toàn raw data, nhãn, split, checkpoint, hash và provenance. Trước thay đổi quan trọng, đọc nguồn sơ cấp và workbook; ghi lựa chọn/giới hạn vào tài liệu phù hợp.
-- Cập nhật tiến độ và quyết định trong [WORKLOG.md](WORKLOG.md) theo Asia/Bangkok. Thư mục `progress/` giữ nhật ký lịch sử.
-- Bảng version `vNNN_short_description` tại [registry Khám phá](data/registries/project_explorer.json) giữ run ID và Kaggle Notebook Version riêng. Output mới theo [kiến trúc lưu trữ](docs/STORAGE_ARCHITECTURE.md); B2, evaluator, evidence và audit DETRAC đã chuyển có kiểm hash. B0/B1, Kaggle và dữ liệu nguồn còn ở chỗ cũ dưới trạng thái LEGACY.
+**Lần train mới:** sao chép `configs/baseline.yaml`, đổi `name` và `data`. Chương trình từ chối ghi đè kết quả cũ.
+
+## Đánh giá
+
+- **Trên ảnh:** mAP50, Precision, Recall, và số ảnh bình thường bị báo nhầm theo từng nguồn.
+- **Trên video:** Precision, Recall, F1, số báo nhầm mỗi giờ và độ trễ. Cảnh báo chỉ đúng khi nằm trong 0,5 giây kể từ lúc va chạm; bật trước va chạm tính là báo nhầm.
+
+Chọn `conf`, `k`, `n` trên tập validation rồi mới chấm tập test. Các tập video của giai đoạn trước đã dùng nhiều lần nên chỉ để tham khảo, cần tập test mới cho kết luận cuối.
+
+## Mốc so sánh từ giai đoạn trước
+
+| Mô hình | Số đo | Kết quả |
+|---|---|---|
+| YOLOv8s, bốn lần train trên Kaggle (Version 9–12) | mAP50 trên 307 ảnh validation | 67,85–70,64% |
+| YOLO cũ, từng frame | F1 sự kiện trên 226 video | 1,63% |
+| YOLO cũ + quy tắc 3/5 frame | F1 sự kiện trên 226 video | 13,23% |
+| Bản phức tạp nhất (v126) | F1 sự kiện trên 226 video | 56,76% |
+
+Bản đơn giản chưa có kết quả mới. YOLO chỉ nhìn từng ảnh nên có thể không đạt điểm của bản phức tạp.
+
+## Phần đã lưu trữ
+
+Toàn bộ code, tài liệu và nhật ký của giai đoạn trước (B1, B2, T0, B3, Fusion, E0–E5, dashboard, slide) nằm ở nhánh [`archive/full-research-2026-12-28`](https://github.com/leanhquan0211/DACN_TrafficCollision/tree/archive/full-research-2026-12-28). Xem một file cũ mà không cần đổi nhánh:
+
+```powershell
+git show archive/full-research-2026-12-28:WORKLOG.md
+```
+
+Nhật ký hiện tại: [WORKLOG.md](WORKLOG.md). Quy tắc làm việc: [AGENTS.md](AGENTS.md).

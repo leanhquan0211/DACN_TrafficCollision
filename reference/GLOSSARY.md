@@ -332,7 +332,7 @@ Class là loại đối tượng/sự kiện; class ID là số đại diện tr
 
 Positive là mẫu dương, tức có điều đang cần tìm; negative là mẫu âm, tức có căn cứ không có điều đó trong phạm vi được gán nhãn. Với B0, cần tìm vùng tai nạn trên một frame: dương cần bbox accident hợp lệ, âm vẫn có thể chứa nhiều xe. Thiếu file nhãn hoặc chưa nhìn rõ không tự là âm; nhãn của cả clip không tự áp cho mọi frame/bbox.
 
-**Ví dụ:** Hai xe đang va chạm, có bbox vùng đã kiểm là mẫu dương. Hai xe chạy sát nhưng không va chạm, đã có căn cứ nhãn là mẫu âm. Trong TXT YOLO `0 cx cy w h`, số 0 là class accident, không có nghĩa mẫu âm. Xem [điều kiện mẫu hợp lệ](../docs/b0_label_protocol.md#mẫu-dương-mẫu-âm-và-mẫu-chưa-biết).
+**Ví dụ:** Hai xe đang va chạm, có bbox vùng đã kiểm là mẫu dương. Hai xe chạy sát nhưng không va chạm, đã có căn cứ nhãn là mẫu âm. Trong TXT YOLO `0 cx cy w h`, số 0 là class accident, không có nghĩa mẫu âm. Xem [điều kiện mẫu hợp lệ](https://github.com/leanhquan0211/DACN_TrafficCollision/blob/archive/full-research-2026-12-28/docs/b0_label_protocol.md#mẫu-dương-mẫu-âm-và-mẫu-chưa-biết).
 
 # Unknown và uncertain — Chưa biết và chưa đủ chắc chắn
 

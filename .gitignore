@@ -18,16 +18,12 @@ data/processed/**
 outputs/**
 *.zip
 *.mp4
-/DETRAC-Images/
 !data_raw/.gitkeep
 !data_samples/.gitkeep
 !outputs/.gitkeep
 !data_raw/README.md
 !data_samples/README.md
 !outputs/README.md
-!outputs/training/
-outputs/training/**
-!outputs/training/README.md
 *.7z
 *.rar
 *.tar
@@ -62,8 +58,6 @@ secrets.*
 /kaggle.json
 /access_token
 /.kaggle/
-logs/*.log
-/logs/environment_check.md
 frontend/node_modules/
 frontend/dist/
 frontend/.hallmark/
@@ -72,3 +66,4 @@ frontend/.npm-cache/
 frontend/*.tsbuildinfo
 frontend/congcu.txt
 node_modules/
+logs/

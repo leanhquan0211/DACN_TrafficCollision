@@ -1,5 +1,7 @@
 # Quy tắc làm việc trong project
 
+- **Phạm vi nhánh `yolo-only` từ 28/12/2026:** theo yêu cầu người dùng, dự án chỉ còn một luồng: fine-tune YOLO phát hiện vùng va chạm, cộng quy tắc cảnh báo k/n frame. Code nằm trong `src/`, cấu hình trong `configs/`, kết quả mới ở `outputs/<name>/`; không dùng registry hay `src/storage_paths.py` nữa. File, script và tài liệu được nhắc ở các mục dưới mà không còn trong thư mục này thì nằm ở nhánh `archive/full-research-2026-12-28`. Các quy tắc về Kaggle miễn phí, không train trên máy, dữ liệu, nhãn, split, test và không ghi đè kết quả vẫn áp dụng nguyên vẹn. Không thêm lại B2, T0, B3, Fusion hoặc dashboard khi chưa có chỉ dẫn mới.
+
 - **Phạm vi Kaggle và lệnh dừng 07/12/2026:** yêu cầu chạy trên Kaggle áp dụng cho mọi tính toán nặng, gồm train/resume, FFmpeg decode, trích đặc trưng và inference hàng loạt. Không tự coi inference CPU local là ngoại lệ hoặc mở worker/backfill làm máy tải cao; sau lệnh dừng phải giữ dừng, bảo toàn kết quả dở dang và không tự khởi động lại local.
 
 - **Chỉ dẫn ưu tiên 07/12/2026:** nghiên cứu và kiểm chứng kỹ nguyên nhân/kế hoạch trước khi mở thí nghiệm tiếp theo. Mọi lần huấn luyện mới hoặc resume từ nay phải thực hiện trên Kaggle miễn phí; tuyệt đối không train bằng GPU local. Các kết quả local lịch sử giữ nguyên và ghi đúng nền tảng. Kiểm tra kết nối/quota/phiên Kaggle bằng bằng chứng thực; nếu không tự khôi phục xác thực thì nhờ người dùng hỗ trợ, không tự chuyển train về local. Tiến độ chỉ ghi trong `WORKLOG.md`, không tạo thêm Markdown.
