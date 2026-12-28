@@ -56,13 +56,14 @@ class RemoteFile(io.RawIOBase):
         self.position = offset + (0, self.position, self.size)[whence]
         return self.position
 
-    def read(self, count=-1):
-        count = self.size - self.position if count < 0 else min(count, self.size - self.position)
+    def readinto(self, buffer):
+        count = min(len(buffer), self.size - self.position)
         if count <= 0:
-            return b""
+            return 0
         body = self._range(self.position, count)[0]
+        buffer[:len(body)] = body
         self.position += len(body)
-        return body
+        return len(body)
 
 
 def sample_video(path, until_s: float | None = None):
