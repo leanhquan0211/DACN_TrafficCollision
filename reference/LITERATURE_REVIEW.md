@@ -407,3 +407,9 @@ Giả thuyết riêng: với FSM cần hai quan sát, đặt điểm ứng viên
 ### MixStyle: phạm vi nguồn và giới hạn khi có đạo hàm
 
 [Paper ICLR2021, §§2/3, Appendix A.1](https://arxiv.org/pdf/2104.02008) và [mã tác giả](https://raw.githubusercontent.com/KaiyangZhou/mixstyle-release/master/reid/models/mixstyle.py) trộn mean/std theo instance, chặn gradient thống kê; mặc định p=0,5, Beta α=0,1, inference identity. Tác giả huấn luyện backbone và chèn ở các block sớm; chưa có chứng cứ trực tiếp cho frozen YOLO-P3/MIL/strict collision onset của đồ án. Nếu thử A/D, cần phép affine chung A′=aA+b, D′=aD trước normalization/clamp, thay vì dịch D độc lập; đây là điều chỉnh riêng phải kiểm. Hiện chỉ khảo sát nguồn, chưa áp dụng vào model hoặc sửa capsule đang chờ.
+
+### YOLO với ảnh ghép nhiều thời điểm — 29/12/2026
+
+Nguồn: ghép nhiều frame làm đầu vào cho YOLO ([arXiv 2506.20550](https://arxiv.org/abs/2506.20550)), bộ dữ liệu và metric ACCIDENT ([arXiv 2604.09819](https://arxiv.org/abs/2604.09819), CC BY-NC-SA 4.0), lời giải thắng cuộc thi ACCIDENT ở CVPR 2026 ([arXiv 2605.29325](https://arxiv.org/abs/2605.29325)).
+
+Phần áp dụng: cho detector thấy thông tin thời gian ngay từ ảnh đầu vào, dùng mốc va chạm và hộp của ACCIDENT. Phần do đồ án tự chọn: ba ảnh xám cách nhau 0,2 giây đặt vào ba kênh, ảnh âm lấy trước và sau va chạm trong cùng clip, nới hộp 1,6 lần, quy tắc k/n và Strict F1 trong 0,5 giây. Đây không phải tái lập paper nào. Phép kiểm là so `rgb` với `motion` ở cùng cấu hình; kết quả nằm trong README.
