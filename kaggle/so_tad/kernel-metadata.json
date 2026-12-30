@@ -1,0 +1,25 @@
+{
+    "id":  "laqun0211/dacn-yolo-so-tad",
+    "title":  "DACN YOLO SO-TAD",
+    "code_file":  "so_tad.py",
+    "language":  "python",
+    "kernel_type":  "script",
+    "is_private":  true,
+    "enable_gpu":  true,
+    "enable_internet":  true,
+    "machine_shape":  "NvidiaTeslaT4",
+    "dataset_sources":  [
+
+                        ],
+    "competition_sources":  [
+
+                            ],
+    "kernel_sources":  [
+                           "laqun0211/dacn-yolo-prepare",
+                           "laqun0211/dacn-yolo-train",
+                           "laqun0211/dacn-yolo-new-test"
+                       ],
+    "model_sources":  [
+
+                      ]
+}
