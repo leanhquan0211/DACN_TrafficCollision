@@ -1,25 +1,134 @@
-# Nhật ký đồ án
+# Nhật ký và bàn giao: hướng YOLO đơn giản
 
-Nhánh `yolo-only`, giờ theo Asia/Bangkok. Nhật ký đầy đủ trước ngày 28/12/2026 nằm ở [nhánh archive](https://github.com/leanhquan0211/DACN_TrafficCollision/blob/archive/full-research-2026-12-28/WORKLOG.md).
+Đọc file này là đủ để làm tiếp. Nhánh `yolo-only`, giờ theo Asia/Bangkok. Không cần đọc nhật ký cũ, trừ khi phải tra lại B1, B2, T0, B3, Fusion hoặc E0–E5.
 
-## Trạng thái hiện tại
+## 1. Tóm tắt
 
-- **Hướng đi:** một mô hình YOLO11 nhìn ba thời điểm (`t`, `t - 0,2 giây`, `t - 0,4 giây`) trong ba kênh màu, cộng quy tắc cảnh báo k/n. Dừng phát triển B2, T0, B3, Fusion và E0–E5.
-- **Mô hình đang dùng:** `outputs/motion_s2`, ngưỡng 0,45, 2/3 mẫu, nghỉ 30 giây. Strict F1: validation 38,97%, new226 28,31%, Cohort C 7,69%.
-- **So với v126:** Strict F1 trên new226 là 28,31% so với 6,08%. Theo cách chấm cũ thì gần ngang nhau, 56,35% so với 56,76%.
-- **Bảng đầy đủ và giới hạn:** xem [README.md](README.md).
+- **Bài toán:** nhận video CCTV cố định, báo khi có va chạm xe, kèm thời điểm và vị trí.
+- **Cách làm:** ghép ba thời điểm của video vào một ảnh → một mô hình YOLO11 fine-tune → quy tắc cảnh báo k/n.
+- **Đang ở đâu:** đã train hai vòng, chọn được `motion_s2`, có demo. Không có lượt Kaggle nào đang chạy.
+- **Kết quả:** Strict F1 38,97% trên validation, 28,31% trên new226, 7,69% trên Cohort C. Hơn hẳn bản phức tạp cũ (6,08% trên new226) nhưng còn bỏ sót nhiều, chưa dùng được thực tế.
+- **Việc kế tiếp:** lập tập test mới, xem lỗi trên validation, rồi mới train thêm (mục 5). Người dùng chưa duyệt bắt đầu các việc này.
 
-## Việc tiếp theo
+## 2. Phương pháp
 
-1. Chuẩn bị tập test mới chưa từng mở, có video bình thường đủ dài.
-2. Tăng Recall: 86/124 va chạm trên validation chưa được báo đúng lúc.
-3. Thêm clip bình thường từ nhiều camera, vì Cohort C vẫn yếu.
+| Bước | Làm gì | File |
+|---|---|---|
+| Chia tập | 2.198 clip, clip cùng video gốc chỉ nằm trong một tập | `data/clips.csv` |
+| Tạo ảnh | Lấy 10 mẫu mỗi giây. Ảnh xám tại `t`, `t - 0,2 giây`, `t - 0,4 giây` đặt vào ba kênh màu | `src/prepare_data.py` |
+| Train | YOLO11s từ trọng số COCO, một lớp `accident`, ảnh 640, 20 epoch | `src/train.py`, `configs/motion_s2.yaml` |
+| Chọn quy tắc | Thử ngưỡng, k/n và thời gian nghỉ trên validation, giữ bộ có Strict F1 cao nhất | `src/evaluate.py` |
+| Chấm test | Dùng đúng quy tắc đã khóa | `src/evaluate.py` |
+| Demo | Vẽ hộp, in thời điểm cảnh báo | `src/predict_video.py` |
 
-## Quy ước còn hiệu lực
+- **Quy tắc đang dùng:** độ tin cậy trên 0,45 ở ít nhất 2 trong 3 mẫu gần nhất, sau mỗi lần báo nghỉ 30 giây.
+- **Strict F1, thước đo chính:** cảnh báo chỉ đúng khi nằm trong 0,5 giây kể từ lúc va chạm, mọi cảnh báo khác là báo nhầm.
+- **`legacy_f1`:** cách chấm cũ, bỏ qua phần lớn báo nhầm. Chỉ dùng để so với mốc 56,76%.
+
+### Dữ liệu
+
+| Tập | Số clip | Nguồn |
+|---|---:|---|
+| train | 1.736, còn 1.707 sau khi loại clip có nền gần trùng clip chấm | ACCIDENT 1.650 va chạm, TAD 86 bình thường |
+| val | 134 | ACCIDENT 124 va chạm, TAD 10 bình thường |
+| test_new226 | 226 | 217 va chạm, 9 bình thường |
+| test_c (Cohort C) | 102 | 26 va chạm, 76 bình thường |
+
+Số ảnh từ một clip va chạm: 5–6 ảnh dương trong 0,5 giây từ lúc va chạm, tối đa 11 ảnh âm trước và sau đó. Clip bình thường cho tối đa 60 ảnh âm khi train, 16 khi kiểm. Nhãn suy ra từ mốc va chạm và hộp của ACCIDENT, không vẽ tay từng ảnh.
+
+### Kết quả các lần train
+
+| Mô hình | Khác gì | Strict F1 val | new226 | Cohort C |
+|---|---|---:|---:|---:|
+| `rgb` | Ảnh màu thường, làm đối chứng | 22,10 | 19,05 | 6,25 |
+| `motion` | Ảnh ba thời điểm | 36,36 | 31,15 | 4,35 |
+| **`motion_s2`** | Thêm 69 clip bình thường và nhiều ảnh âm hơn | **38,97** | 28,31 | 7,69 |
+| `motion_m2` | Dữ liệu như `motion_s2`, YOLO11m | 32,69 | 20,67 | 11,94 |
+
+Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md](README.md).
+
+## 3. Cái gì nằm ở đâu
+
+| Nội dung | Vị trí | Có trên Git |
+|---|---|---|
+| Code, config, danh sách clip, test | Nhánh `yolo-only` | Có |
+| Mô hình, điểm từng mẫu, log train | `outputs/<tên>/` trên máy; bản vòng 2 còn ở Output của `laqun0211/dacn-yolo-train` | Không |
+| Ảnh ghép đã tạo (`motion.zip`, `rgb.zip`, `clips.zip`) | Output của notebook riêng tư `laqun0211/dacn-yolo-prepare` | Không |
+| Script dựng hai sơ đồ PDF | `outputs/pipeline_diagram/` trên máy | Không |
+| Video gốc ACCIDENT, TAD | `data_raw/` trên máy (một phần), Kaggle và link tác giả | Không |
+| Toàn bộ hướng cũ | Nhánh `archive/full-research-2026-12-28` | Có |
+
+**CADP, STTAD, SO-TAD trên máy chỉ là mẫu thử:** CADP có 1 video, SO-TAD có 7 video, STTAD không có video. Muốn dùng làm test phải tìm và tải thêm. SO-TAD đầy đủ nặng khoảng 27 GB, nên xử lý trên Kaggle.
+
+## 4. Cách chạy và lỗi đã gặp
+
+Kiểm nhanh trên máy: `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests` (16 test).
+
+Chạy trên Kaggle, theo đúng thứ tự:
+
+```powershell
+$env:PYTHONUTF8 = '1'
+$k = '.tmp\kaggle_cli_env\Scripts\kaggle.exe'
+git push                                   # notebook tự lấy code từ nhánh yolo-only trên GitHub
+& $k kernels push -p kaggle/prepare        # chỉ cần khi đổi data/clips.csv hoặc src/prepare_data.py
+& $k kernels push -p kaggle/train          # sửa CONFIGS trong kaggle/train/train.py trước
+& $k quota                                 # giờ GPU còn lại
+```
+
+Chờ train xong mà không cần hỏi mô hình AI liên tục:
+
+```powershell
+do { Start-Sleep 120; $st = (& $k kernels status laqun0211/dacn-yolo-train) -join ' ' } until ($st -match 'COMPLETE|ERROR|CANCEL')
+$st
+& $k kernels output laqun0211/dacn-yolo-train -p <thư mục tạm>
+```
+
+Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
+
+- **Báo "Permission denied" khi xem trạng thái:** thường do token hết hạn, không phải lượt train hỏng. Token sống 12 giờ và CLI chỉ tự làm mới sau khi quá hạn 30 phút. Chờ hết khoảng đó hoặc gọi `KaggleCredentials.refresh_access_token()`. Không in token.
+- **`kernels output -W` không tải gì:** không đặt `-W` ở cuối lệnh.
+- **Log chỉ xem được khi lượt chạy đã kết thúc.**
+- **Thời gian GPU:** vòng YOLO11s khoảng 2,3 giờ. YOLO11m mất gần 6 giờ và không tốt hơn.
+- **Muốn tạo lại dữ liệu vòng 1:** dùng commit `b4cfd68b`.
+
+## 5. Tiến độ và việc tiếp theo
+
+| Việc | Trạng thái |
+|---|---|
+| Chia tập, tạo ảnh, code train và chấm | Xong |
+| Vòng 1: so ảnh màu với ảnh ba thời điểm | Xong |
+| Vòng 2: thêm ảnh âm, thử mô hình lớn hơn | Xong, chọn `motion_s2` |
+| Demo và hai sơ đồ trong `docs/` | Xong |
+| Tập test mới chưa từng mở | Chưa làm |
+| Xem lỗi trên validation (86/124 va chạm chưa báo đúng lúc) | Chưa làm |
+| Vòng 3 theo lỗi tìm được, tối đa 1–2 vòng | Chưa làm |
+| Báo cáo và slide theo hướng mới | Chưa làm, bản v142 vẫn là hướng cũ |
+
+1. **Tập test mới:** tìm nguồn công khai có thời điểm va chạm và có video bình thường đủ dài, kiểm trùng với train, rồi khóa danh sách. Chưa có nguồn nào được chọn.
+2. **Xem lỗi trên validation:** phân loại theo xe nhỏ, trời tối, bị che, nhãn lệch, báo sớm hay muộn.
+3. **Vòng 3:** chỉ sửa một điều dựa trên bước 2. Chọn theo Strict F1 trên validation. Không tăng rõ thì giữ `motion_s2`.
+4. **Chấm tập test mới đúng một lần, rồi viết báo cáo.**
+
+## 6. Quy tắc phải giữ
+
+- Train, giải mã video hàng loạt và chấm hàng loạt chỉ chạy trên Kaggle miễn phí, không chạy trên máy người dùng. Demo một clip ngắn thì được.
+- Chọn mô hình, ngưỡng và quy tắc chỉ trên validation. new226 và Cohort C đã mở nhiều lần, không gọi là test nguyên vẹn.
+- Không ghi đè kết quả cũ. Mỗi lần train có `name` mới. Nếu dùng dừng sớm thì chỉ cho phép sau hơn 20 epoch.
+- Không thêm lại B2, T0, B3, Fusion hay dashboard khi chưa có yêu cầu.
+- Tiến độ chỉ ghi ở file này. Quy tắc đầy đủ ở [AGENTS.md](AGENTS.md).
+- Người dùng muốn câu trả lời tiếng Việt, đơn giản, và hạn chế bị hỏi xác nhận.
 
 **Quy ước trình bày/slide người dùng chốt 24/12/2026:** Mốc báo cáo trước là bản 14 slide khi B0 V11 đã xong, B1 chẩn đoán và B2 chưa hoàn chỉnh; T0/B3 chưa triển khai. Giải thích B/T/E và train/validation/evaluation trước; mỗi phương pháp trình bày làm gì → dữ liệu/nhãn nào → làm bằng cách nào → kết quả thực và đơn vị/tập chấm → thay đổi so với bước trước, nêu rõ nối tiếp/song song/kết hợp hay cải tiến đã được chứng minh. Slide theo đúng luồng này, bổ sung biểu đồ số liệu có tên tập, metric, đơn vị, ngưỡng và nguồn; không so mAP ảnh/PR-AUC cửa sổ/Strict F1 sự kiện như cùng một số. Giải thích điểm cần rà nhãn thủ công, nguồn phù hợp/không phù hợp theo nhiệm vụ và lý do mở E4. Tạm tập trung new226 theo yêu cầu để giải thích; không đổi protocol hoặc tự chọn model theo test. Chỉ tạo/sửa slide khi người dùng yêu cầu.
 
-## Nhật ký
+## 7. Cần biết gì từ hướng cũ
+
+- Hướng cũ ghép nhiều mô hình: YOLOv8s phát hiện va chạm trên ảnh (B0), lọc theo thời gian (B1), quy tắc chuyển động xe (B2), mạng học theo thời gian (T0, B3) và các thí nghiệm E0–E5. Đã dừng vì quá phức tạp.
+- Mốc để so sánh trên new226, theo cách chấm cũ: YOLO từng frame 1,63%; YOLO với quy tắc 3/5 frame 13,23%; bản tốt nhất v126 56,76%.
+- v126 đạt 56,76% khi báo 47,7 lần mỗi phút. Theo Strict F1 chỉ còn 6,08%, vì vậy hướng mới đổi thước đo chính.
+- mAP50 67,85–70,64% của YOLOv8s cũ đo trên bộ ảnh khác, không so trực tiếp với mAP50 của hướng mới.
+- Tra cứu khi cần: `git show archive/full-research-2026-12-28:WORKLOG.md`.
+
+## 8. Nhật ký
 
 - **2026-12-28T23:33:38+07:00** — Thu gọn dự án theo yêu cầu người dùng.
   - Lưu toàn bộ mã nguồn, tài liệu và nhật ký cũ lên nhánh archive, commit `2eae74ac`. Clone lại từ GitHub để đối chiếu: 806/806 file, cùng tree hash.
@@ -37,3 +146,6 @@ Nhánh `yolo-only`, giờ theo Asia/Bangkok. Nhật ký đầy đủ trước ng
   - Mỗi lần train đủ 20 epoch, không dừng sớm. `motion_m2` lớn hơn nhưng không tốt hơn.
   - Đã kiểm: 16 unit test đạt; demo trên một clip validation báo tại 2,82 giây, khớp điểm chấm trên Kaggle.
   - Còn 21,38 giờ GPU miễn phí tới 02/01/2027.
+- **2026-12-30T11:18:13+07:00** — Viết lại file này thành bản bàn giao theo yêu cầu người dùng. Các mục nhật ký trước giữ nguyên.
+  - Đính chính: CADP, STTAD, SO-TAD trên máy chỉ có mẫu thử, chưa đủ làm tập test.
+  - Không train thêm, không đổi mô hình hay dữ liệu.
