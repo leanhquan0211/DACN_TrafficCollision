@@ -9,6 +9,9 @@ Chỉ nằm trên máy, không đưa lên Git. Mỗi lần train là một thư 
 | `motion_960/` | Vòng 3, như `motion_s2` nhưng ảnh 960 |
 | `motion_960_near/` | Vòng 3, như `motion_960`, thêm ảnh âm sắp va chạm |
 | `motion_s2_so_tad/` | Điểm của `motion_s2` trên tập test SO-TAD, chỉ chấm một lần |
+| `motion_s2_vlm/` | Điểm VLM trên validation, hai cách nhìn, dùng để chọn cách dùng VLM |
+| `motion_s2_vlm_test/` | So có và không có VLM trên các tập test, quy tắc đã khóa |
+| `demo/` | Ba demo cả luồng có VLM: video, clip ngắn, `events.jsonl` |
 | `motion/` | Vòng 1, ảnh ba thời điểm |
 | `rgb/` | Vòng 1, ảnh màu thường, dùng làm đối chứng |
 | `pipeline_diagram/` | Script dựng hai sơ đồ trong `docs/` |

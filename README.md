@@ -1,17 +1,18 @@
 # Phát hiện va chạm giao thông bằng YOLO
 
-Đồ án chuyên ngành. Fine-tune một mô hình YOLO11 để nhận ra vùng va chạm xe trong video CCTV cố định, rồi báo động khi vùng đó xuất hiện đủ nhiều lần liên tiếp.
+Đồ án chuyên ngành. Fine-tune một mô hình YOLO11 để nhận ra vùng va chạm xe trong video CCTV cố định, rồi báo động khi vùng đó xuất hiện đủ nhiều lần. Mỗi báo động được một mô hình ngôn ngữ thị giác (VLM) xem lại trước khi gửi cảnh báo.
 
 ```text
 Huấn luyện   clip va chạm + clip bình thường → ảnh ghép ba thời điểm → fine-tune YOLO11 → best.pt
-Sử dụng      video → ghép ba thời điểm → YOLO11 → vượt ngưỡng ở ít nhất 2/3 mẫu gần nhất → cảnh báo
+Sử dụng      video → ghép ba thời điểm → YOLO11 → vượt ngưỡng ở ít nhất 2/3 mẫu gần nhất → báo động
+Xác minh     báo động → cắt clip ngắn → Qwen3-VL-4B → cảnh báo, hoặc lưu log nếu VLM rất chắc là không va chạm
 ```
 
 Sơ đồ: [bản đơn giản](docs/SO_DO_PIPELINE_DON_GIAN.pdf), [bản chi tiết](docs/SO_DO_PIPELINE_YOLO.pdf).
 
 ## Ý tưởng chính
 
-YOLO thường chỉ nhìn từng ảnh nên không thấy được chuyển động. Ở đây ba kênh màu của ảnh đầu vào được thay bằng ba ảnh xám tại `t`, `t - 0,2 giây` và `t - 0,4 giây`. Vật đứng yên có màu xám, vật đang chạy để lại viền màu. Kiến trúc YOLO giữ nguyên, không cần thêm mô hình thứ hai.
+YOLO thường chỉ nhìn từng ảnh nên không thấy được chuyển động. Ở đây ba kênh màu của ảnh đầu vào được thay bằng ba ảnh xám tại `t`, `t - 0,2 giây` và `t - 0,4 giây`. Vật đứng yên có màu xám, vật đang chạy để lại viền màu. Kiến trúc YOLO giữ nguyên.
 
 Ảnh dương lấy trong 0,5 giây kể từ lúc va chạm. Ảnh âm lấy từ trước và sau va chạm trong chính clip đó, cộng với clip bình thường.
 
@@ -64,6 +65,29 @@ Cách đọc hai bảng:
 
 Với quy tắc đã khóa (ngưỡng 0,45, 2/3 mẫu, nghỉ 30 giây), `motion_s2` trên new226 đạt Precision 42,6%, Recall 21,2%, trễ trung bình 0,21 giây ở các lần báo đúng.
 
+## Bước VLM xác minh
+
+Khi YOLO báo động, chương trình lấy 8 ảnh từ 1,2 giây trước đến 1,6 giây sau, phóng to vùng nghi va chạm rồi hỏi Qwen3-VL-4B có va chạm hay không. Mô hình này dùng sẵn, không train thêm.
+
+- **Cảnh báo** nếu VLM nói có, không chắc, hoặc bị lỗi. Gửi kèm thời điểm và vị trí.
+- **Lưu log** nếu xác suất có va chạm dưới 1%, để người kiểm tra lại.
+
+Kết quả với cùng mô hình `motion_s2` và cùng quy tắc YOLO. Cách nhìn và ngưỡng 1% chọn trên validation, khóa trước khi chấm các tập còn lại:
+
+| Tập | Đúng | Báo nhầm | Precision (%) | Strict F1 (%) | F1 cửa sổ 2 giây (%) | Clip bình thường bị báo |
+|---|---:|---:|---:|---:|---:|---:|
+| Validation | 38 → 31 | 33 → 14 | 53,5 → 68,9 | 38,97 → 36,69 | 46,15 → 46,15 | 0 → 0 trên 10 |
+| SO-TAD, xe với xe | 21 → 21 | 33 → 20 | 38,9 → 51,2 | 28,38 → **31,11** | 48,65 → **51,85** | 9 → **0** trên 154 |
+| new226 | 46 → 35 | 62 → 31 | 42,6 → 53,0 | **28,31** → 24,73 | **40,00** → 35,34 | 0 → 0 trên 9 |
+| Cohort C | 2 → 2 | 24 → 3 | 7,7 → 40,0 | 7,69 → **12,90** | 15,38 → **19,35** | 13 → **0** trên 76 |
+| SO-TAD, nhóm phụ | 14 → 13 | 48 → 38 | 22,6 → 25,5 | 14,29 → 14,05 | 39,80 → 38,92 | không có |
+
+- **VLM giảm báo nhầm rõ rệt.** Trên ba tập test, số clip bình thường bị báo giảm từ 22 xuống 0 trên 239 clip.
+- **F1 không tăng chắc chắn.** Gộp ba tập test, Strict F1 đổi -0,5 điểm (khoảng tin cậy 95%: -3,8 đến +2,9). Riêng SO-TAD +2,7 (-1,1 đến +7,0), new226 -3,6 (-8,3 đến +0,8).
+- **VLM loại nhầm một số vụ thật**, nhiều nhất ở new226 (11 vụ), và không cứu được vụ YOLO bỏ sót.
+- **Có thêm độ trễ:** phải chờ 1,6 giây để đủ hình, cộng khoảng 2,3 giây xử lý trên GPU T4. Độ trễ trong các bảng tính tại lúc YOLO báo động, chưa gồm khoảng này.
+- Ba tập test đều đã mở từ trước, nên bảng này chỉ dùng để so có và không có VLM.
+
 ## Giới hạn
 
 - Mô hình vẫn bỏ sót khoảng bốn trên năm vụ va chạm ở thước đo chặt, chưa dùng được cho cảnh báo thực tế.
@@ -74,6 +98,8 @@ Với quy tắc đã khóa (ngưỡng 0,45, 2/3 mẫu, nghỉ 30 giây), `motion
 - Clip bình thường còn ít: 79 clip train, 10 clip validation, 9 clip trong new226.
 - Quy tắc được chọn nghỉ 30 giây sau mỗi lần báo, gần bằng độ dài một clip. Trên video dài, số báo nhầm có thể khác.
 - Mỗi cấu hình chỉ train một lần với một seed.
+- Ngưỡng 1% của VLM rất thấp nên dễ đổi kết luận khi ảnh khác đi chút ít. Một báo động trong demo có xác suất 0,5% khi chấm hàng loạt nhưng 2,0% khi chạy từ video gốc.
+- "Gửi cảnh báo" hiện là in ra màn hình và ghi vào `events.jsonl`, chưa nối với tin nhắn hay hệ thống ngoài.
 
 ## Cấu trúc
 
@@ -84,12 +110,14 @@ configs/*.yaml           cấu hình của từng lần train
 src/prepare_data.py      1. biến clip thành ảnh
 src/train.py             2. fine-tune YOLO
 src/evaluate.py          3. chọn quy tắc trên validation rồi chấm test
-src/predict_video.py     4. demo một video
+src/verify.py            4. VLM xác minh báo động
+src/predict_video.py     5. demo cả luồng trên một video
 src/common.py            ghép ảnh, quy tắc cảnh báo, cách chấm
 kaggle/prepare/          chạy bước 1 trên Kaggle (CPU)
 kaggle/train/            chạy bước 2 và 3 trên Kaggle (GPU T4 x2)
 kaggle/prepare_960/, clips_960/, train_3/   vòng 3 với ảnh 960
 kaggle/new_test/, so_tad/                   chuẩn bị và chấm tập test SO-TAD
+kaggle/verify/, verify_test/                chọn cách dùng VLM, rồi so có và không có VLM
 tests/                   kiểm phần logic, không cần GPU
 docs/                    sơ đồ và báo cáo PDF
 reference/               tài liệu tham khảo và thuật ngữ
@@ -111,6 +139,8 @@ py -3.12 -m venv .venv
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 src/predict_video.py video.mp4 --run outputs/motion_s2
 ```
+
+Lệnh trên chỉ chạy YOLO và quy tắc k/n. Thêm `--verify` để chạy đủ bước VLM; bước này cần `transformers` và GPU khoảng 12 GB, nên chạy trên Kaggle. Ba demo có VLM nằm trong `outputs/demo/`, gồm video đã vẽ, các clip ngắn và `events.jsonl`.
 
 **Chuẩn bị dữ liệu, train và đánh giá** chỉ chạy trên Kaggle bản miễn phí. Script trên Kaggle tự lấy code từ nhánh `yolo-only`, nên phải push code trước:
 

@@ -5,10 +5,12 @@
 ## 1. Tóm tắt
 
 - **Bài toán:** nhận video CCTV cố định, báo khi có va chạm xe, kèm thời điểm và vị trí.
-- **Cách làm:** ghép ba thời điểm của video vào một ảnh → một mô hình YOLO11 fine-tune → quy tắc cảnh báo k/n.
-- **Đang ở đâu:** đã train ba vòng. Vòng 3 không tốt hơn nên giữ `motion_s2`. Đã chấm một lần trên tập test mới SO-TAD.
+- **Cách làm:** ghép ba thời điểm của video vào một ảnh → một mô hình YOLO11 fine-tune → quy tắc báo động k/n → VLM xác minh → cảnh báo hoặc lưu log.
+- **Yêu cầu của giảng viên:** sơ đồ phải có bước cắt clip ngắn và VLM xác minh (ví dụ Qwen3-VL). Có va chạm, không chắc hoặc VLM lỗi thì cảnh báo; không va chạm thì lưu log.
+- **Đang ở đâu:** đã train ba vòng. Vòng 3 không tốt hơn nên giữ `motion_s2`. Đã chấm một lần trên tập test mới SO-TAD. Đã thêm bước VLM và demo cả luồng.
 - **Kết quả:** Strict F1 38,97% trên validation, **28,38% trên SO-TAD (test mới)**, 28,31% trên new226, 7,69% trên Cohort C. Hơn hẳn bản phức tạp cũ (6,08% trên new226) nhưng còn bỏ sót nhiều, chưa dùng được thực tế.
-- **Việc kế tiếp:** người dùng chọn giữa viết báo cáo với `motion_s2` và train thêm một vòng (mục 5).
+- **Thêm VLM:** clip bình thường bị báo giảm từ 22 xuống 0 trên 239 clip test. Strict F1 gần như không đổi: SO-TAD 31,11%, new226 24,73%, Cohort C 12,90%.
+- **Việc kế tiếp:** viết báo cáo theo hướng mới (mục 5).
 
 ## 2. Phương pháp
 
@@ -19,9 +21,11 @@
 | Train | YOLO11s từ trọng số COCO, một lớp `accident`, ảnh 640, 20 epoch | `src/train.py`, `configs/motion_s2.yaml` |
 | Chọn quy tắc | Thử ngưỡng, k/n và thời gian nghỉ trên validation, giữ bộ có Strict F1 cao nhất | `src/evaluate.py` |
 | Chấm test | Dùng đúng quy tắc đã khóa | `src/evaluate.py` |
-| Demo | Vẽ hộp, in thời điểm cảnh báo | `src/predict_video.py` |
+| Xác minh | Lấy 8 ảnh quanh báo động, phóng to vùng nghi va chạm, hỏi Qwen3-VL-4B | `src/verify.py` |
+| Demo | Chạy cả luồng, lưu video, clip ngắn và `events.jsonl` | `src/predict_video.py` |
 
-- **Quy tắc đang dùng:** độ tin cậy trên 0,45 ở ít nhất 2 trong 3 mẫu gần nhất, sau mỗi lần báo nghỉ 30 giây.
+- **Quy tắc đang dùng:** độ tin cậy trên 0,45 ở ít nhất 2 trong 3 mẫu gần nhất, sau mỗi lần báo nghỉ 30 giây. Có VLM thì 30 giây tính từ lần cảnh báo đã gửi.
+- **Quy tắc VLM:** chỉ giữ lại trong log khi xác suất có va chạm dưới 1% (`RULE` trong `src/verify.py`).
 - **Strict F1, thước đo chính:** cảnh báo chỉ đúng khi nằm trong 0,5 giây kể từ lúc va chạm, mọi cảnh báo khác là báo nhầm.
 - **`legacy_f1`:** cách chấm cũ, bỏ qua phần lớn báo nhầm. Chỉ dùng để so với mốc 56,76%.
 
@@ -54,7 +58,7 @@ Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md]
 | Nội dung | Vị trí | Có trên Git |
 |---|---|---|
 | Code, config, danh sách clip, test | Nhánh `yolo-only` | Có |
-| Mô hình, điểm từng mẫu, log train | `outputs/<tên>/` trên máy; vòng 2 còn ở Output của `laqun0211/dacn-yolo-train`, vòng 3 ở `laqun0211/dacn-yolo-train-3`, điểm SO-TAD ở `laqun0211/dacn-yolo-so-tad` | Không |
+| Mô hình, điểm từng mẫu, log train | `outputs/<tên>/` trên máy; vòng 2 còn ở Output của `laqun0211/dacn-yolo-train`, vòng 3 ở `laqun0211/dacn-yolo-train-3`, điểm SO-TAD ở `laqun0211/dacn-yolo-so-tad`, điểm VLM ở `laqun0211/dacn-yolo-verify` và `dacn-yolo-verify-test` | Không |
 | Ảnh ghép đã tạo (`motion.zip`, `rgb.zip`, `clips.zip`) | Output của notebook riêng tư `laqun0211/dacn-yolo-prepare` | Không |
 | Script dựng hai sơ đồ PDF | `outputs/pipeline_diagram/` trên máy | Không |
 | Video gốc ACCIDENT, TAD | `data_raw/` trên máy (một phần), Kaggle và link tác giả | Không |
@@ -64,7 +68,7 @@ Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md]
 
 ## 4. Cách chạy và lỗi đã gặp
 
-Kiểm nhanh trên máy: `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests` (17 test).
+Kiểm nhanh trên máy: `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests` (22 test).
 
 Chạy trên Kaggle, theo đúng thứ tự:
 
@@ -90,7 +94,8 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 - **Báo "Permission denied" khi xem trạng thái:** thường do token hết hạn, không phải lượt train hỏng. Token sống 12 giờ và CLI chỉ tự làm mới sau khi quá hạn 30 phút. Chờ hết khoảng đó hoặc gọi `KaggleCredentials.refresh_access_token()`. Không in token.
 - **`kernels output -W` không tải gì:** không đặt `-W` ở cuối lệnh.
 - **Log chỉ xem được khi lượt chạy đã kết thúc.**
-- **Thời gian GPU:** vòng YOLO11s khoảng 2,3 giờ. YOLO11m mất gần 6 giờ và không tốt hơn. Vòng 3 với ảnh 960 mất 7,5 giờ.
+- **Thời gian GPU:** vòng YOLO11s khoảng 2,3 giờ. YOLO11m mất gần 6 giờ và không tốt hơn. Vòng 3 với ảnh 960 mất 7,5 giờ. VLM mất khoảng 2,3 giây cho mỗi báo động trên T4.
+- **VLM không chạy trên máy người dùng** (GPU 4 GB). Demo có `--verify` phải chạy trên Kaggle.
 - **Muốn tạo lại dữ liệu vòng 1:** dùng commit `b4cfd68b`.
 
 ## 5. Tiến độ và việc tiếp theo
@@ -104,12 +109,14 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 | Tập test mới SO-TAD (`data/so_tad_test.csv`) | Đã chấm `motion_s2` một lần: Strict F1 28,38% |
 | Xem lỗi trên validation (86/124 va chạm chưa báo đúng lúc) | Xong |
 | Vòng 3: `motion_960` và `motion_960_near` | Xong, không vượt 38,97% nên giữ `motion_s2` |
+| Bước VLM xác minh, cắt clip, lưu log, demo cả luồng | Xong |
+| Hai sơ đồ PDF có bước VLM | Xong |
 | Báo cáo và slide theo hướng mới | Chưa làm, bản v142 vẫn là hướng cũ |
 
-Người dùng chưa chọn giữa hai hướng:
+Hướng tiếp theo:
 
-1. **Viết báo cáo với `motion_s2`** (đề xuất). Dùng SO-TAD làm kết quả chính, new226 và Cohort C để đối chiếu.
-2. **Train thêm một vòng.** Lỗi lớn nhất là không báo gì. Tăng ảnh lên 960, mô hình lớn hơn và ảnh âm sắp va chạm đều đã thử mà không hơn. SO-TAD đã mở nên không còn là test nguyên vẹn cho vòng mới.
+1. **Viết báo cáo với `motion_s2` và VLM** (đề xuất). Dùng SO-TAD làm kết quả chính, new226 và Cohort C để đối chiếu.
+2. **Train thêm một vòng** nếu còn thời gian. Lỗi lớn nhất là không báo gì. Tăng ảnh lên 960, mô hình lớn hơn và ảnh âm sắp va chạm đều đã thử mà không hơn. SO-TAD đã mở nên không còn là test nguyên vẹn cho vòng mới.
 
 ### Tập test mới SO-TAD
 
@@ -121,6 +128,20 @@ Người dùng chưa chọn giữa hai hướng:
 - Kết quả `motion_s2`, chấm một lần: nhóm `main` đúng 21/94 vụ, 33 báo nhầm, Precision 38,9%, Recall 22,3%, Strict F1 28,38% (khoảng tin cậy 95% 18,6–38,1, bootstrap theo camera). 9/154 clip bình thường bị báo. Nhóm `extra`: 14/134 vụ, Strict F1 14,29%.
 - Nới cửa sổ lên 2 giây: `main` 48,65%, `extra` 39,80%. Trong 94 vụ `main`: 49 vụ không báo gì, 15 vụ báo muộn 0,5–2 giây.
 - Không chấm mô hình khác trên SO-TAD để tránh chọn mô hình theo test.
+
+### Bước VLM xác minh
+
+| Tập | Strict F1 không VLM → có VLM | Báo nhầm | Clip bình thường bị báo |
+|---|---:|---:|---:|
+| Validation | 38,97 → 36,69 | 33 → 14 | 0 → 0 |
+| SO-TAD `main` | 28,38 → 31,11 | 33 → 20 | 9 → 0 |
+| new226 | 28,31 → 24,73 | 62 → 31 | 0 → 0 |
+| Cohort C | 7,69 → 12,90 | 24 → 3 | 13 → 0 |
+
+- Dò lưới trên validation theo Strict F1 chọn "không lọc", ở cả hai cách nhìn (toàn khung và phóng to). Nới ngưỡng YOLO rồi để VLM lọc cũng không vượt 38,97%.
+- Vẫn dùng VLM vì giảng viên yêu cầu và vì nó giảm báo nhầm. Ngưỡng 1% được chọn sau khi xem thêm vùng gần 0 trên validation, khóa ở commit `acd68595` trước khi chấm test.
+- Gộp ba tập test: Strict F1 đổi -0,5 điểm (khoảng tin cậy 95% -3,8 đến +2,9). Không kết luận VLM làm F1 tốt hơn.
+- Các tập test đều đã mở, chỉ dùng để so có và không có VLM.
 
 ### Lỗi của `motion_s2` trên validation
 
@@ -180,3 +201,7 @@ Người dùng chưa chọn giữa hai hướng:
   - Commit quyết định giữ `motion_s2` (`cf4f440d`) trước khi mở SO-TAD. Notebook `dacn-yolo-so-tad` chạy lại validation ra đúng 38/33/86 như cũ rồi mới chấm SO-TAD.
   - Strict F1 trên SO-TAD là 28,38%, gần bằng new226 (28,31%).
   - Sơ đồ PDF không đổi vì mô hình được chọn không đổi. 17 unit test đạt.
+- **2026-12-31T03:27:10+07:00** — Thêm bước VLM xác minh theo sơ đồ giảng viên yêu cầu.
+  - `dacn-yolo-verify`: chấm 2.199 báo động trên validation, hai cách nhìn, 1,9 giờ. `dacn-yolo-verify-test`: chấm 531 báo động của quy tắc đã khóa, gồm cả validation, và chạy ba demo, khoảng 22 phút. Validation ra lại đúng 31/14/93.
+  - Đã kiểm: 22 unit test đạt; ba demo chạy với VLM thật, lưu đủ video, clip ngắn và `events.jsonl`. Một báo động đổi từ log sang cảnh báo so với lúc chấm hàng loạt (0,5% và 2,0%), do ảnh vào hơi khác.
+  - Giữ YOLO11s: YOLO26 chưa thử trên dữ liệu này; mô hình lớn hơn (`motion_m2`) đã thử và không tốt hơn.
