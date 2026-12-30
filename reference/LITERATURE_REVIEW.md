@@ -413,3 +413,13 @@ Giả thuyết riêng: với FSM cần hai quan sát, đặt điểm ứng viên
 Nguồn: ghép nhiều frame làm đầu vào cho YOLO ([arXiv 2506.20550](https://arxiv.org/abs/2506.20550)), bộ dữ liệu và metric ACCIDENT ([arXiv 2604.09819](https://arxiv.org/abs/2604.09819), CC BY-NC-SA 4.0), lời giải thắng cuộc thi ACCIDENT ở CVPR 2026 ([arXiv 2605.29325](https://arxiv.org/abs/2605.29325)).
 
 Phần áp dụng: cho detector thấy thông tin thời gian ngay từ ảnh đầu vào, dùng mốc va chạm và hộp của ACCIDENT. Phần do đồ án tự chọn: ba ảnh xám cách nhau 0,2 giây đặt vào ba kênh, ảnh âm lấy trước và sau va chạm trong cùng clip, nới hộp 1,6 lần, quy tắc k/n và Strict F1 trong 0,5 giây. Đây không phải tái lập paper nào. Phép kiểm là so `rgb` với `motion` ở cùng cấu hình; kết quả nằm trong README.
+
+### VLM xác minh báo động của YOLO — 31/12/2026
+
+Nhu cầu: giảng viên yêu cầu có bước cắt clip ngắn và VLM xác minh sau khi YOLO báo động.
+
+Nguồn: Qwen3-VL ([arXiv 2511.21631](https://arxiv.org/abs/2511.21631), [mô hình 4B](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct)); phát hiện tai nạn trên CCTV bằng YOLO11x và Qwen3-VL-32B không train thêm ([arXiv 2608.08867](https://arxiv.org/abs/2608.08867)); CLIP kiểm lại phát hiện của YOLO về khu vực thi công, chỉ chạy khi YOLO vượt ngưỡng ([arXiv 2606.08860](https://arxiv.org/abs/2606.08860)). **Mức kiểm:** mới đọc tóm tắt qua kết quả tìm kiếm cho hai bài sau, chưa đọc toàn văn và chưa tái lập.
+
+- **Chọn Qwen3-VL-4B:** cùng họ với bài gần nhất, chạy được trên một GPU T4 miễn phí của Kaggle. Bản 32B không vừa T4. Dùng sẵn, không fine-tune.
+- **Lựa chọn của đồ án, không lấy từ paper:** 8 ảnh từ 1,2 giây trước đến 1,6 giây sau báo động; phóng to vùng YOLO nghi ngờ; đọc xác suất trả lời "Yes" thay vì sinh văn bản; chỉ loại báo động khi xác suất dưới 1%.
+- **Phép kiểm:** so có và không có VLM với cùng quy tắc YOLO, chọn cách nhìn và ngưỡng trên validation.
