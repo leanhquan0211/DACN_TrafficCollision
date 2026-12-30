@@ -2,10 +2,12 @@
 
 Chấm điểm từng báo động (Kaggle, GPU):
     python src/verify.py infer --run outputs/motion_s2 --clips /tmp/data --splits val --view zoom
-Chọn quy tắc trên validation rồi áp dụng cho các tập khác (chỉ tính số):
+Dò lưới quy tắc trên validation (chỉ tính số):
     python src/verify.py score --run outputs/motion_s2
+So có và không có VLM với quy tắc đã khóa `RULE` (chỉ tính số):
+    python src/verify.py compare --run outputs/motion_s2
 
-YOLO được phép báo rộng tay hơn (ngưỡng thấp), VLM lọc bớt báo nhầm. VLM không cứu được vụ YOLO bỏ sót.
+VLM chỉ lọc bớt báo nhầm, không cứu được vụ YOLO bỏ sót.
 """
 from __future__ import annotations
 
@@ -14,7 +16,7 @@ from itertools import product
 import json
 from pathlib import Path
 
-from common import HZ, alerts_of, project_path, require_kaggle, summarize
+from common import HZ, WINDOW_S, alerts_of, project_path, require_kaggle, summarize
 
 MODEL, REVISION = "Qwen/Qwen3-VL-4B-Instruct", "ebb281ec70b05090aa6165b016eac8ec08e71b17"
 OFFSETS = (-1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2, 1.6)   # giây so với lúc báo động
@@ -24,6 +26,10 @@ QUESTION = ("These are {n} frames in time order, 0.4 seconds apart, from a fixed
 YOLO_RULES = [dict(conf=c, k=k, n=n) for c, (k, n) in product((0.1, 0.15, 0.2, 0.3, 0.45), ((2, 3), (3, 4)))]
 THRESHOLDS = [round(i / 20, 2) for i in range(20)]      # 0 nghĩa là không lọc
 COOLDOWNS = [0.0, 1.0, 2.0, 5.0, 10.0, 30.0]
+# Khóa trên validation trước khi chấm test: YOLO giữ quy tắc cũ, VLM nhìn vùng phóng to và chỉ được
+# loại báo động khi xác suất "có va chạm" dưới 1%. Từ SURE trở lên là chắc, ở giữa là không chắc.
+VIEW, SURE = "zoom", 0.5
+RULE = dict(yolo=dict(conf=0.45, k=2, n=3), threshold=0.01, cooldown_s=30.0)
 
 
 def cut(frames, index: int, box=None):
@@ -69,9 +75,40 @@ class Verifier:
         return round(value, 4)
 
 
-def candidates(clip: dict) -> list[float]:
+def decide(probability: float | None) -> str:
+    """Kết luận cho một báo động. Chỉ `no_collision` bị giữ lại trong log, ba loại kia đều gửi đi."""
+    if probability is None:
+        return "vlm_error"
+    if probability >= SURE:
+        return "collision"
+    return "unsure" if probability >= RULE["threshold"] else "no_collision"
+
+
+class Reviewer:
+    """Dùng khi chạy thật: nhận từng báo động của YOLO, trả về cảnh báo hoặc bản ghi log."""
+
+    def __init__(self, verifier):
+        self.verifier, self.last = verifier, float("-inf")
+
+    def review(self, time_s: float, frames, index: int, box) -> dict | None:
+        """None nghĩa là vừa cảnh báo xong, còn trong thời gian nghỉ nên không hỏi VLM."""
+        if time_s - self.last < RULE["cooldown_s"]:
+            return None
+        try:
+            probability = self.verifier.score(cut(frames, index, box))
+        except Exception as error:                    # VLM hỏng thì vẫn phải báo
+            print(f"VLM lỗi: {error}")
+            probability = None
+        decision = decide(probability)
+        sent = decision != "no_collision"
+        if sent:
+            self.last = time_s
+        return dict(time_s=round(time_s, 3), box=[round(v, 4) for v in box], vlm=probability, decision=decision, sent=sent)
+
+
+def candidates(clip: dict, rules=YOLO_RULES) -> list[float]:
     """Mọi thời điểm báo động có thể có của các quy tắc YOLO đang xét."""
-    return sorted({t for rule in YOLO_RULES for t in alerts_of(clip["times"], clip["scores"], rule)})
+    return sorted({t for rule in rules for t in alerts_of(clip["times"], clip["scores"], rule)})
 
 
 def confirmed(clip: dict, rule: dict) -> list[float]:
@@ -84,14 +121,14 @@ def confirmed(clip: dict, rule: dict) -> list[float]:
     return kept
 
 
-def infer(run: Path, clips: Path, splits: list[str], view: str, device: str) -> None:
+def infer(run: Path, clips: Path, splits: list[str], view: str, device: str, locked: bool = False) -> None:
     import cv2
     import time
     verifier, result, count, start = Verifier(device), [], 0, time.time()
     chosen = [c for c in json.loads((run / "scores.json").read_text(encoding="utf-8")) if c["split"] in splits]
     for number, clip in enumerate(chosen, 1):
         clip["vlm"] = {}
-        times = candidates(clip)
+        times = candidates(clip, [RULE["yolo"]] if locked else YOLO_RULES)
         if times:
             files = sorted((clips / "clips" / clip["clip_id"]).glob("*.jpg"))
             if len(files) != len(clip["times"]):
@@ -126,19 +163,40 @@ def score(run: Path) -> dict:
     return report
 
 
+def compare(run: Path) -> dict:
+    """Có và không có VLM, cùng quy tắc YOLO, trên mọi tập đã chấm."""
+    clips = json.loads((run / f"vlm_{VIEW}.json").read_text(encoding="utf-8"))
+    report = dict(view=VIEW, rule=RULE, chosen_on="val", results={})
+    for split in sorted({c["split"] for c in clips}):
+        chosen = [c for c in clips if c["split"] == split]
+        report["results"][split] = {
+            name: {key: summarize(chosen, rule, window, alerts=confirmed) for key, window in (("strict", WINDOW_S), ("window_2s", 2.0))}
+            for name, rule in (("yolo", dict(RULE, threshold=0.0)), ("yolo_vlm", RULE))}
+    (run / "report_compare.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=("infer", "score"))
+    parser.add_argument("step", choices=("infer", "score", "compare"))
     parser.add_argument("--run", required=True)
     parser.add_argument("--clips", type=Path)
     parser.add_argument("--splits", nargs="+", default=["val"])
     parser.add_argument("--view", choices=("full", "zoom"), default="zoom")
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--locked", action="store_true", help="Chỉ chấm báo động của quy tắc đã khóa")
     args = parser.parse_args()
     run = project_path(args.run)
     if args.step == "infer":
         require_kaggle("Xác minh hàng loạt")
-        infer(run, args.clips, args.splits, args.view, args.device)
+        infer(run, args.clips, args.splits, args.view, args.device, args.locked)
+        return 0
+    if args.step == "compare":
+        for split, part in compare(run)["results"].items():
+            for name, both in part.items():
+                for key, m in both.items():
+                    print(f"{split:13} {name:9} {key:10} đúng {m['tp']:3} nhầm {m['fp']:3} sót {m['fn']:3}  P {m['precision']:.4f}  R {m['recall'] or 0:.4f}  "
+                          f"F1 {m['f1']:.4f}  clip thường bị báo {m['normal_clips_with_alert']}/{m['normal_clips']}")
         return 0
     for name, part in score(run).items():
         print(f"\n{name} | {part['rule']}")

@@ -1,0 +1,15 @@
+{
+  "id": "laqun0211/dacn-yolo-verify-test",
+  "title": "DACN YOLO verify test",
+  "code_file": "verify_test.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["picekl/accident"],
+  "competition_sources": [],
+  "kernel_sources": ["laqun0211/dacn-yolo-prepare", "laqun0211/dacn-yolo-train", "laqun0211/dacn-yolo-new-test", "laqun0211/dacn-yolo-so-tad"],
+  "model_sources": []
+}

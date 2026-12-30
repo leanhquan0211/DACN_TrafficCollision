@@ -166,5 +166,27 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual([f[0, 0, 0] for f in full], [0, 0, 0, 4, 4, 4, 4, 4])
         self.assertEqual({f.shape for f in verify.cut(frames, 4, [.95, .9, 1, 1])}, {(448, 448, 3)})
 
+    def test_only_a_confident_no_is_held_back(self):
+        self.assertEqual([verify.decide(p) for p in (None, .9, .01, .0099)], ["vlm_error", "collision", "unsure", "no_collision"])
+
+    def test_live_review_matches_offline_scoring(self):
+        answers = {1.0: .001, 3.0: .02, 20.0: .9, 40.0: 0.0, 41.0: None}
+        frames, seen = [np.zeros((90, 160, 3), np.uint8)] * 5, []
+
+        class Fake:
+            def score(self, images):
+                if answers[seen[-1]] is None:
+                    raise RuntimeError("hết bộ nhớ")
+                return answers[seen[-1]]
+
+        reviewer, events = verify.Reviewer(Fake()), []
+        for t in answers:
+            seen.append(t)
+            events.append(reviewer.review(t, frames, 4, [.4, .4, .6, .6]))
+        self.assertEqual([e and e["decision"] for e in events], ["no_collision", "unsure", None, "no_collision", "vlm_error"])
+        offline = dict(times=list(answers), scores=[0] * 5, vlm={f"{t:.4f}": 1.0 if p is None else p for t, p in answers.items()})
+        with mock.patch.object(verify, "alerts_of", return_value=list(answers)):
+            self.assertEqual(verify.confirmed(offline, verify.RULE), [e["time_s"] for e in events if e and e["sent"]])
+
 if __name__ == "__main__":
     unittest.main()
