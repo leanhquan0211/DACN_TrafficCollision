@@ -8,7 +8,7 @@ import argparse
 import json
 from pathlib import Path
 
-from common import HZ, ROOT, STEPS, AlertRule, load_config, make_input, project_path, resize
+from common import HZ, ROOT, SIZE, STEPS, AlertRule, load_config, make_input, project_path, resize
 
 RED = (0, 0, 255)
 
@@ -20,7 +20,8 @@ def main() -> int:
     parser.add_argument("--output", help="Mặc định: outputs/demo/<tên video>.mp4")
     args = parser.parse_args()
     run = project_path(args.run)
-    mode = load_config(run / "config.yaml")["mode"]
+    config = load_config(run / "config.yaml")
+    mode, size = config["mode"], config.get("size", SIZE)
     rule = AlertRule(**json.loads((run / "report.json").read_text(encoding="utf-8"))["strict"]["rule"])
     output = Path(args.output) if args.output else ROOT / "outputs/demo" / f"{Path(args.video).stem}.mp4"
     if output.exists():
@@ -41,12 +42,12 @@ def main() -> int:
         time_s = index / fps
         index += 1
         if time_s + 1e-6 >= samples / HZ:
-            small = resize(image)
+            small = resize(image, size)
             while time_s + 1e-6 >= samples / HZ:
                 recent.append(small)
                 samples += 1
             recent = recent[-(max(STEPS) + 1):]
-            found = model.predict(make_input(recent, len(recent) - 1, mode), imgsz=640, conf=0.01, verbose=False)[0].boxes
+            found = model.predict(make_input(recent, len(recent) - 1, mode), imgsz=size, conf=0.01, verbose=False)[0].boxes
             box, score = None, 0.0
             if len(found):
                 top = int(found.conf.argmax())

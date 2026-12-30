@@ -78,6 +78,7 @@ class InputTest(unittest.TestCase):
 
     def test_resize_keeps_ratio(self):
         self.assertEqual(common.resize(np.zeros((720, 1280, 3), np.uint8)).shape, (360, 640, 3))
+        self.assertEqual(common.resize(np.zeros((720, 1280, 3), np.uint8), 960).shape, (540, 960, 3))
 
 
 class PrepareTest(unittest.TestCase):
@@ -89,6 +90,13 @@ class PrepareTest(unittest.TestCase):
         self.assertEqual(prepare_data.choose_samples(TIMES, 5.0, "a"), (positive, negative))
         self.assertEqual(prepare_data.choose_samples(TIMES, None, "a")[0], [])
         self.assertEqual(prepare_data.choose_samples(TIMES[:3], 0.0, "a"), ([0, 1, 2], []))
+
+    def test_near_samples_are_before_contact_and_not_repeated(self):
+        negative = prepare_data.choose_samples(TIMES, 5.0, "a")[1]
+        near = prepare_data.choose_near(TIMES, 5.0, negative)
+        self.assertTrue(near and all(4.0 <= TIMES[i] <= 4.7 for i in near))
+        self.assertFalse(set(near) & set(negative))
+        self.assertEqual(prepare_data.choose_near(TIMES, None, []), [])
 
     def test_box_stays_inside_image(self):
         _, cx, cy, w, h = map(float, prepare_data.yolo_box(dict(x1="0.9", y1="0", x2="1", y2="0.02")).split())
@@ -120,9 +128,9 @@ class ProjectTest(unittest.TestCase):
         for config in (rgb, motion):
             get_cfg(overrides=dict(config["train"], imgsz=common.SIZE))
         self.assertEqual({k for k in rgb["train"] if rgb["train"][k] != motion["train"][k]}, {"hsv_h", "hsv_s"})
-        for name in ("motion_s2", "motion_m2"):
+        for name in ("motion_s2", "motion_m2", "motion_960", "motion_960_near"):
             other = common.load_config(ROOT / f"configs/{name}.yaml")
-            get_cfg(overrides=dict(other["train"], imgsz=common.SIZE))
+            get_cfg(overrides=dict(other["train"], imgsz=other.get("size", common.SIZE)))
             self.assertEqual((other["name"], other["mode"]), (name, "motion"))
             self.assertLessEqual({k for k in motion["train"] if motion["train"][k] != other["train"][k]}, {"batch"})
 

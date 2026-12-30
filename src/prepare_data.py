@@ -6,6 +6,8 @@
   dương  5 ảnh trong 0,5 giây từ lúc va chạm, hộp là vùng va chạm của tác giả ACCIDENT;
   âm     6 ảnh trước va chạm ít nhất 0,5 giây và 5 ảnh sau va chạm ít nhất 1,5 giây.
 Mỗi clip bình thường cho tối đa 60 ảnh âm khi train, 16 khi kiểm tra.
+Thư mục `near` chứa thêm ảnh âm từ 1,0 đến 0,3 giây trước va chạm: xe đã áp sát nhưng chưa chạm.
+Chỉ config có `extra: [near]` mới dùng.
 Ảnh âm lấy cùng cảnh với ảnh dương, nên YOLO phải học khoảnh khắc va chạm chứ không
 học kiểu ảnh của từng nguồn. Đây là nhãn suy ra từ mốc va chạm, không phải nhãn vẽ tay.
 """
@@ -21,7 +23,7 @@ import random
 import urllib.request
 import zipfile
 
-from common import HZ, ROOT, make_input, require_kaggle, resize
+from common import HZ, ROOT, SIZE, make_input, require_kaggle, resize
 
 TAD_URL = ("https://drive.usercontent.google.com/download?id=14GNlNcWLzN-sbzvmrMuSbAg_rZZ5yd26"
            "&export=download&confirm=t")
@@ -68,7 +70,7 @@ class RemoteFile(io.RawIOBase):
         return len(body)
 
 
-def sample_video(path, until_s: float | None = None):
+def sample_video(path, until_s: float | None = None, size: int = SIZE):
     """Đọc video theo PTS thật; trả về (ảnh đã thu nhỏ mỗi 1/HZ giây, thời điểm, PTS mọi frame)."""
     import av
     frames, times, pts = [], [], []
@@ -84,7 +86,7 @@ def sample_video(path, until_s: float | None = None):
             seconds -= start
             pts.append(seconds)
             if seconds + 1e-6 >= len(frames) / HZ:
-                image = resize(frame.to_ndarray(format="bgr24"))
+                image = resize(frame.to_ndarray(format="bgr24"), size)
                 while seconds + 1e-6 >= len(frames) / HZ:   # video dưới 10 FPS: lặp lại ảnh gần nhất
                     frames.append(image)
                     times.append(seconds)
@@ -108,6 +110,13 @@ def choose_samples(times: list[float], impact_s: float | None, seed: str, normal
     near = before[-1:] + before[-6:-5] + after[:1]
     negative = set(near) | set(rng.sample(before, min(4, len(before)))) | set(rng.sample(after, min(4, len(after))))
     return positive, sorted(negative)
+
+
+def choose_near(times: list[float], impact_s: float | None, negative: list[int]) -> list[int]:
+    """Mẫu ngay trước va chạm (1,0 đến 0,3 giây) chưa nằm trong ảnh âm thường."""
+    if impact_s is None:
+        return []
+    return [i for i, t in enumerate(times) if impact_s - 1.0 - 1e-6 <= t <= impact_s - 0.3 + 1e-6 and i not in negative]
 
 
 def background(frames) -> list[float]:
@@ -153,13 +162,13 @@ def jpeg(image, mode: str) -> bytes:
     return cv2.imencode(".jpg", image, options)[1].tobytes()
 
 
-def process(row: dict, path: str, scratch: str) -> dict:
+def process(row: dict, path: str, scratch: str, size: int = SIZE, modes=MODES) -> dict:
     """Xử lý một clip, ghi ra một ZIP tạm trong scratch."""
     import cv2
     cv2.setNumThreads(1)
     training = row["split"] == "train"
     frame = int(row["impact_frame"]) if row["impact_frame"] else None
-    frames, times, pts = sample_video(path)
+    frames, times, pts = sample_video(path, size=size)
     if frame is not None and frame >= len(pts):
         raise ValueError(f"mốc va chạm {frame} vượt quá {len(pts)} frame")
     impact = None if frame is None else pts[frame]
@@ -167,14 +176,15 @@ def process(row: dict, path: str, scratch: str) -> dict:
         keep = sum(t <= impact + AFTER_S for t in times)
         frames, times = frames[:keep], times[:keep]
     info = dict(clip_id=row["clip_id"], split=row["split"], dataset=row["dataset"], impact_s=impact,
-                duration_s=pts[-1], native_frames=len(pts), samples=len(times), positive=0, negative=0, background=background(frames))
+                duration_s=pts[-1], native_frames=len(pts), samples=len(times), positive=0, negative=0, near=0, background=background(frames))
     with zipfile.ZipFile(Path(scratch) / f"{row['clip_id']}.zip", "w", zipfile.ZIP_STORED) as archive:
         if row["split"] in ("train", "val"):
             positive, negative = choose_samples(times, impact, row["clip_id"], NORMAL_SAMPLES[row["split"]])
-            info.update(positive=len(positive), negative=len(negative))
-            for index in positive + negative:
-                name = f"{row['split']}/{row['clip_id']}_{index:04d}"
-                for mode in MODES:
+            near = choose_near(times, impact, negative) if training else []
+            info.update(positive=len(positive), negative=len(negative), near=len(near))
+            for index in positive + negative + near:
+                name = f"{'near' if index in near else row['split']}/{row['clip_id']}_{index:04d}"
+                for mode in modes:
                     archive.writestr(f"{mode}/images/{name}.jpg", jpeg(make_input(frames, index, mode), mode))
                     archive.writestr(f"{mode}/labels/{name}.txt", yolo_box(row) if index in positive else "")
         if not training:
@@ -204,10 +214,14 @@ def locate(rows: list[dict], scratch: Path) -> dict[str, str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--size", type=int, default=SIZE, help="Cạnh dài của ảnh")
+    parser.add_argument("--splits", nargs="+", help="Chỉ xử lý các tập này; mặc định là tất cả")
+    parser.add_argument("--modes", nargs="*", default=MODES, choices=MODES)
     parser.add_argument("--limit", type=int, help="Chỉ xử lý N clip mỗi split, để thử nhanh")
     args = parser.parse_args()
     require_kaggle("Chuẩn bị dữ liệu")
     rows = list(csv.DictReader((ROOT / "data/clips.csv").open(encoding="utf-8")))
+    rows = [r for r in rows if not args.splits or r["split"] in args.splits]
     boxes = next(Path("/kaggle/input").rglob("metadata-real.csv"))
     boxes = {Path(r["path"]).stem: r for r in csv.DictReader(boxes.open(encoding="utf-8-sig"))}
     for row in rows:
@@ -226,9 +240,9 @@ def main() -> int:
 
     records, errors = [], []
     archives = {name: zipfile.ZipFile(args.output / f"{name}.zip", "w", zipfile.ZIP_STORED)
-                for name in (*MODES, "clips")}
+                for name in (*args.modes, "clips")}
     with ProcessPoolExecutor(4) as pool:
-        jobs = {pool.submit(process, r, paths[r["clip_id"]], str(scratch)): r for r in rows if r["clip_id"] in paths}
+        jobs = {pool.submit(process, r, paths[r["clip_id"]], str(scratch), args.size, args.modes): r for r in rows if r["clip_id"] in paths}
         for done, job in enumerate(as_completed(jobs), 1):
             clip = jobs[job]["clip_id"]
             try:
@@ -250,7 +264,8 @@ def main() -> int:
         record.pop("background")
     (args.output / "clips.json").write_text(json.dumps(records), encoding="utf-8")
     summary = {split: dict(clips=len(part), positive=sum(r["positive"] for r in part),
-                           negative=sum(r["negative"] for r in part), samples=sum(r["samples"] for r in part))
+                           negative=sum(r["negative"] for r in part),
+                           near=sum(r["near"] for r in part), samples=sum(r["samples"] for r in part))
                for split in sorted({r["split"] for r in records})
                for part in [[r for r in records if r["split"] == split]]}
     report = dict(summary=summary, missing=missing, errors=errors, too_similar=similar)

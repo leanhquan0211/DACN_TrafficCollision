@@ -1,0 +1,14 @@
+{
+  "id": "laqun0211/dacn-yolo-new-test",
+  "title": "DACN YOLO new test",
+  "code_file": "new_test.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": ["picekl/accident"],
+  "competition_sources": [],
+  "kernel_sources": ["laqun0211/dacn-yolo-prepare", "laqun0211/dacn-yolo-train"],
+  "model_sources": []
+}

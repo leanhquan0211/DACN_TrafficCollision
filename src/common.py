@@ -9,7 +9,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 HZ = 10             # số ảnh lấy từ mỗi giây video
-SIZE = 640          # cạnh dài của ảnh đưa vào YOLO
+SIZE = 640          # cạnh dài mặc định của ảnh đưa vào YOLO; config có thể đổi bằng `size`
 STEPS = (0, 2, 4)   # ảnh chuyển động = xám tại t, t-0,2 giây, t-0,4 giây
 WINDOW_S = 0.5      # cảnh báo đúng nằm trong [lúc va chạm, +0,5 giây]
 
@@ -29,11 +29,11 @@ def require_kaggle(task: str) -> None:
         raise SystemExit(f"{task} chỉ chạy trên Kaggle, xem README.md.")
 
 
-def resize(image):
-    """Thu nhỏ để cạnh dài bằng SIZE, giữ tỉ lệ."""
+def resize(image, size: int = SIZE):
+    """Đổi cỡ để cạnh dài bằng `size`, giữ tỉ lệ."""
     import cv2
     h, w = image.shape[:2]
-    scale = SIZE / max(h, w)
+    scale = size / max(h, w)
     return cv2.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
 
 

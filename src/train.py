@@ -29,14 +29,15 @@ def main() -> int:
     run.mkdir(parents=True)
     shutil.copy2(project_path(args.config), run / "config.yaml")
     data = run / "dataset.yaml"
-    data.write_text(yaml.safe_dump(dict(path=str(args.data.resolve()), train="images/train", val="images/val",
+    folders = ["images/train", *(f"images/{name}" for name in config.get("extra", []))]
+    data.write_text(yaml.safe_dump(dict(path=str(args.data.resolve()), train=folders, val="images/val",
                                         names={0: "accident"}), sort_keys=False), encoding="utf-8")
 
     from ultralytics import YOLO
 
     model = YOLO(config["weights"])
     model.train(data=str(data), project=str(args.output.resolve()), name=run.name, exist_ok=True,
-                device=args.device, imgsz=SIZE, **config["train"])
+                device=args.device, imgsz=config.get("size", SIZE), **config["train"])
     print(f"Xong: {run / 'weights/best.pt'}")
     return 0
 

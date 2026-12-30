@@ -12,7 +12,7 @@ import json
 from itertools import product
 from pathlib import Path
 
-from common import load_config, make_input, require_kaggle, project_path, summarize
+from common import SIZE, load_config, make_input, require_kaggle, project_path, summarize
 
 CONFS = [0.01, 0.02, 0.03, 0.05, 0.07] + [round(i / 100, 2) for i in range(10, 96, 5)]
 K_OF_N = [(1, 1), (2, 2), (2, 3), (3, 3), (3, 4), (3, 5), (4, 5)]
@@ -24,7 +24,8 @@ def infer(run: Path, clips: Path, device: str, batch: int = 32) -> None:
     import cv2
     from ultralytics import YOLO
 
-    mode = load_config(run / "config.yaml")["mode"]
+    config = load_config(run / "config.yaml")
+    mode, size = config["mode"], config.get("size", SIZE)
     model = YOLO(str(run / "weights/best.pt"))
     records = [r for r in json.loads((clips / "clips.json").read_text(encoding="utf-8")) if r["split"] != "train"]
     result = []
@@ -36,7 +37,7 @@ def infer(run: Path, clips: Path, device: str, batch: int = 32) -> None:
         scores, boxes = [], []
         for start in range(0, len(frames), batch):
             images = [make_input(frames, i, mode) for i in range(start, min(start + batch, len(frames)))]
-            for output in model.predict(images, imgsz=640, conf=0.01, device=device, half=True, verbose=False):
+            for output in model.predict(images, imgsz=size, conf=0.01, device=device, half=True, verbose=False):
                 top = int(output.boxes.conf.argmax()) if len(output.boxes) else None
                 scores.append(0.0 if top is None else round(float(output.boxes.conf[top]), 4))
                 boxes.append(None if top is None else [round(v, 4) for v in output.boxes.xyxyn[top].tolist()])
