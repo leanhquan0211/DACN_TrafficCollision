@@ -6,6 +6,9 @@ Chỉ nằm trên máy, không đưa lên Git. Mỗi lần train là một thư 
 |---|---|
 | `motion_s2/` | **Mô hình được chọn.** YOLO11s, ảnh ba thời điểm, thêm ảnh âm |
 | `motion_m2/` | Như trên nhưng dùng YOLO11m |
+| `motion_960/` | Vòng 3, như `motion_s2` nhưng ảnh 960 |
+| `motion_960_near/` | Vòng 3, như `motion_960`, thêm ảnh âm sắp va chạm |
+| `motion_s2_so_tad/` | Điểm của `motion_s2` trên tập test SO-TAD, chỉ chấm một lần |
 | `motion/` | Vòng 1, ảnh ba thời điểm |
 | `rgb/` | Vòng 1, ảnh màu thường, dùng làm đối chứng |
 | `pipeline_diagram/` | Script dựng hai sơ đồ trong `docs/` |

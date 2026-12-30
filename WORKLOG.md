@@ -6,9 +6,9 @@
 
 - **Bài toán:** nhận video CCTV cố định, báo khi có va chạm xe, kèm thời điểm và vị trí.
 - **Cách làm:** ghép ba thời điểm của video vào một ảnh → một mô hình YOLO11 fine-tune → quy tắc cảnh báo k/n.
-- **Đang ở đâu:** đã train hai vòng, chọn được `motion_s2`, có demo. Vòng 3 đang được chuẩn bị, xem mục 5.
-- **Kết quả:** Strict F1 38,97% trên validation, 28,31% trên new226, 7,69% trên Cohort C. Hơn hẳn bản phức tạp cũ (6,08% trên new226) nhưng còn bỏ sót nhiều, chưa dùng được thực tế.
-- **Việc kế tiếp:** train vòng 3 với ảnh 960, chọn mô hình trên validation, rồi chấm tập test mới SO-TAD đúng một lần (mục 5). Người dùng đã duyệt.
+- **Đang ở đâu:** đã train ba vòng. Vòng 3 không tốt hơn nên giữ `motion_s2`. Đã chấm một lần trên tập test mới SO-TAD.
+- **Kết quả:** Strict F1 38,97% trên validation, **28,38% trên SO-TAD (test mới)**, 28,31% trên new226, 7,69% trên Cohort C. Hơn hẳn bản phức tạp cũ (6,08% trên new226) nhưng còn bỏ sót nhiều, chưa dùng được thực tế.
+- **Việc kế tiếp:** người dùng chọn giữa viết báo cáo với `motion_s2` và train thêm một vòng (mục 5).
 
 ## 2. Phương pháp
 
@@ -44,6 +44,8 @@ Số ảnh từ một clip va chạm: 5–6 ảnh dương trong 0,5 giây từ l
 | `motion` | Ảnh ba thời điểm | 36,36 | 31,15 | 4,35 |
 | **`motion_s2`** | Thêm 69 clip bình thường và nhiều ảnh âm hơn | **38,97** | 28,31 | 7,69 |
 | `motion_m2` | Dữ liệu như `motion_s2`, YOLO11m | 32,69 | 20,67 | 11,94 |
+| `motion_960` | Như `motion_s2`, ảnh 960 | 35,07 | 24,58 | 13,33 |
+| `motion_960_near` | Như `motion_960`, thêm ảnh từ 1,0 đến 0,3 giây trước va chạm | 32,61 | 21,74 | 8,33 |
 
 Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md](README.md).
 
@@ -52,7 +54,7 @@ Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md]
 | Nội dung | Vị trí | Có trên Git |
 |---|---|---|
 | Code, config, danh sách clip, test | Nhánh `yolo-only` | Có |
-| Mô hình, điểm từng mẫu, log train | `outputs/<tên>/` trên máy; bản vòng 2 còn ở Output của `laqun0211/dacn-yolo-train` | Không |
+| Mô hình, điểm từng mẫu, log train | `outputs/<tên>/` trên máy; vòng 2 còn ở Output của `laqun0211/dacn-yolo-train`, vòng 3 ở `laqun0211/dacn-yolo-train-3`, điểm SO-TAD ở `laqun0211/dacn-yolo-so-tad` | Không |
 | Ảnh ghép đã tạo (`motion.zip`, `rgb.zip`, `clips.zip`) | Output của notebook riêng tư `laqun0211/dacn-yolo-prepare` | Không |
 | Script dựng hai sơ đồ PDF | `outputs/pipeline_diagram/` trên máy | Không |
 | Video gốc ACCIDENT, TAD | `data_raw/` trên máy (một phần), Kaggle và link tác giả | Không |
@@ -62,7 +64,7 @@ Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md]
 
 ## 4. Cách chạy và lỗi đã gặp
 
-Kiểm nhanh trên máy: `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests` (16 test).
+Kiểm nhanh trên máy: `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests` (17 test).
 
 Chạy trên Kaggle, theo đúng thứ tự:
 
@@ -88,7 +90,7 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 - **Báo "Permission denied" khi xem trạng thái:** thường do token hết hạn, không phải lượt train hỏng. Token sống 12 giờ và CLI chỉ tự làm mới sau khi quá hạn 30 phút. Chờ hết khoảng đó hoặc gọi `KaggleCredentials.refresh_access_token()`. Không in token.
 - **`kernels output -W` không tải gì:** không đặt `-W` ở cuối lệnh.
 - **Log chỉ xem được khi lượt chạy đã kết thúc.**
-- **Thời gian GPU:** vòng YOLO11s khoảng 2,3 giờ. YOLO11m mất gần 6 giờ và không tốt hơn.
+- **Thời gian GPU:** vòng YOLO11s khoảng 2,3 giờ. YOLO11m mất gần 6 giờ và không tốt hơn. Vòng 3 với ảnh 960 mất 7,5 giờ.
 - **Muốn tạo lại dữ liệu vòng 1:** dùng commit `b4cfd68b`.
 
 ## 5. Tiến độ và việc tiếp theo
@@ -99,15 +101,15 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 | Vòng 1: so ảnh màu với ảnh ba thời điểm | Xong |
 | Vòng 2: thêm ảnh âm, thử mô hình lớn hơn | Xong, chọn `motion_s2` |
 | Demo và hai sơ đồ trong `docs/` | Xong |
-| Tập test mới SO-TAD (`data/so_tad_test.csv`) | Đã khóa danh sách, chưa chấm mô hình nào |
+| Tập test mới SO-TAD (`data/so_tad_test.csv`) | Đã chấm `motion_s2` một lần: Strict F1 28,38% |
 | Xem lỗi trên validation (86/124 va chạm chưa báo đúng lúc) | Xong |
-| Vòng 3: `motion_960` và `motion_960_near` | Đang tạo dữ liệu 960 trên Kaggle, chưa train |
+| Vòng 3: `motion_960` và `motion_960_near` | Xong, không vượt 38,97% nên giữ `motion_s2` |
 | Báo cáo và slide theo hướng mới | Chưa làm, bản v142 vẫn là hướng cũ |
 
-1. **Train vòng 3:** khi `dacn-yolo-prepare-960` và `dacn-yolo-clips-960` xong thì chạy `kernels push -p kaggle/train_3`. Kết quả lưu vào `outputs/motion_960` và `outputs/motion_960_near`.
-2. **Chọn mô hình:** so Strict F1 trên validation với `motion_s2` (38,97%). Không cao hơn thì giữ `motion_s2`.
-3. **Chấm SO-TAD một lần** bằng mô hình và quy tắc đã khóa. Số chính tính trên `use=main`; nhóm `extra` chỉ báo cáo thêm. Không đổi danh sách hay quy tắc sau khi thấy điểm.
-4. **Viết báo cáo.**
+Người dùng chưa chọn giữa hai hướng:
+
+1. **Viết báo cáo với `motion_s2`** (đề xuất). Dùng SO-TAD làm kết quả chính, new226 và Cohort C để đối chiếu.
+2. **Train thêm một vòng.** Lỗi lớn nhất là không báo gì. Tăng ảnh lên 960, mô hình lớn hơn và ảnh âm sắp va chạm đều đã thử mà không hơn. SO-TAD đã mở nên không còn là test nguyên vẹn cho vòng mới.
 
 ### Tập test mới SO-TAD
 
@@ -115,6 +117,10 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 - `main`: 94 vụ xe với xe và 154 clip bình thường (51 phút). `extra`: 134 vụ khác (xe hai bánh, người đi bộ, xe tự đâm, hoặc không nhìn rõ).
 - Đã loại: 24 clip có nền giống dữ liệu cũ (tương quan từ 0,84), 12 clip cùng nguồn YouTube với ACCIDENT, 12 vụ có mốc cách đầu hoặc cuối clip dưới 0,5 giây, 4 clip quay cùng một vụ, và các clip bình thường vượt quá 3 clip mỗi camera.
 - Phân loại do AI xem 5 ảnh quanh mốc của từng vụ, không phải người gán nhãn. Clip bình thường phần lớn là cao tốc nước ngoài, khác camera với các vụ va chạm, nên có thể dễ hơn thực tế.
+
+- Kết quả `motion_s2`, chấm một lần: nhóm `main` đúng 21/94 vụ, 33 báo nhầm, Precision 38,9%, Recall 22,3%, Strict F1 28,38% (khoảng tin cậy 95% 18,6–38,1, bootstrap theo camera). 9/154 clip bình thường bị báo. Nhóm `extra`: 14/134 vụ, Strict F1 14,29%.
+- Nới cửa sổ lên 2 giây: `main` 48,65%, `extra` 39,80%. Trong 94 vụ `main`: 49 vụ không báo gì, 15 vụ báo muộn 0,5–2 giây.
+- Không chấm mô hình khác trên SO-TAD để tránh chọn mô hình theo test.
 
 ### Lỗi của `motion_s2` trên validation
 
@@ -168,3 +174,9 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
   - `motion_960` chỉ đổi cỡ ảnh so với `motion_s2` (batch giảm còn 16 để vừa GPU). `motion_960_near` thêm ảnh âm từ 1,0 đến 0,3 giây trước va chạm.
   - Tiêu chí chọn chốt trước khi train: Strict F1 trên validation, so với 38,97%.
   - Đã kiểm: 17 unit test đạt; đọc đúng 2.188 mục trong file nén SO-TAD, CRC khớp, 576/576 clip giải mã được.
+- **2026-12-30T21:18:02+07:00** — Train xong vòng 3 và chấm SO-TAD.
+  - `dacn-yolo-train-3`: 7,5 giờ GPU, đủ 20 epoch, không lỗi, cùng loại 29 clip như vòng 2. Strict F1 validation: `motion_960` 35,07%, `motion_960_near` 32,61%. Chênh lệch với `motion_s2` là -3,9 điểm (khoảng tin cậy 95% -12,5 đến +4,7) và -6,4 điểm (-16,5 đến +4,1).
+  - Hai giả thuyết không được xác nhận: ảnh 960 không bắt thêm va chạm nhỏ (1/23 so với 2/23), ảnh sắp va chạm không tăng Precision (50,0% so với 53,5%) mà làm Recall giảm (24,2% so với 30,6%).
+  - Commit quyết định giữ `motion_s2` (`cf4f440d`) trước khi mở SO-TAD. Notebook `dacn-yolo-so-tad` chạy lại validation ra đúng 38/33/86 như cũ rồi mới chấm SO-TAD.
+  - Strict F1 trên SO-TAD là 28,38%, gần bằng new226 (28,31%).
+  - Sơ đồ PDF không đổi vì mô hình được chọn không đổi. 17 unit test đạt.
