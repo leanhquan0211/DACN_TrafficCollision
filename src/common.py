@@ -100,23 +100,23 @@ def f1(tp: int, fp: int, fn: int) -> float:
     return 2 * tp / (2 * tp + fp + fn) if tp + fp + fn else 0.0
 
 
-def summarize(clips: list[dict], rule: dict, window_s: float = WINDOW_S) -> dict:
-    """clips: dict(times, scores, impact_s, duration_s). Trả về số đo gộp của cả tập."""
+def summarize(clips: list[dict], rule: dict, window_s: float = WINDOW_S, alerts=None) -> dict:
+    """clips: dict(times, scores, impact_s, duration_s). `alerts` thay được cách sinh cảnh báo."""
     total = dict(tp=0, fp=0, fn=0, legacy_fp=0)
     delays, normal_alerts, normal_s, normal_hit, normal, seconds, alerts_all = [], 0, 0.0, 0, 0, 0.0, 0
     for clip in clips:
-        alerts = alerts_of(clip["times"], clip["scores"], rule)
-        result = score_clip(alerts, clip["impact_s"], window_s)
+        fired = alerts(clip, rule) if alerts else alerts_of(clip["times"], clip["scores"], rule)
+        result = score_clip(fired, clip["impact_s"], window_s)
         for key in total:
             total[key] += result[key]
         if result["delay_s"] is not None:
             delays.append(result["delay_s"])
         seconds += clip["duration_s"]
-        alerts_all += len(alerts)
+        alerts_all += len(fired)
         if clip["impact_s"] is None:
             normal += 1
-            normal_alerts += len(alerts)
-            normal_hit += bool(alerts)
+            normal_alerts += len(fired)
+            normal_hit += bool(fired)
             normal_s += clip["duration_s"]
     tp, fp, fn = total["tp"], total["fp"], total["fn"]
     return dict(clips=len(clips), collisions=tp + fn, tp=tp, fp=fp, fn=fn,

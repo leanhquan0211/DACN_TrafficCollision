@@ -1,0 +1,24 @@
+{
+    "id":  "laqun0211/dacn-yolo-verify",
+    "title":  "DACN YOLO verify",
+    "code_file":  "verify_val.py",
+    "language":  "python",
+    "kernel_type":  "script",
+    "is_private":  true,
+    "enable_gpu":  true,
+    "enable_internet":  true,
+    "machine_shape":  "NvidiaTeslaT4",
+    "dataset_sources":  [
+
+                        ],
+    "competition_sources":  [
+
+                            ],
+    "kernel_sources":  [
+                           "laqun0211/dacn-yolo-prepare",
+                           "laqun0211/dacn-yolo-train"
+                       ],
+    "model_sources":  [
+
+                      ]
+}

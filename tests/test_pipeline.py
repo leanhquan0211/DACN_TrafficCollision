@@ -14,6 +14,7 @@ import common
 import evaluate
 import prepare_data
 import train
+import verify
 
 TIMES = [i / 10 for i in range(100)]
 
@@ -142,6 +143,28 @@ class ProjectTest(unittest.TestCase):
                 with mock.patch.object(sys, "argv", ["x", *argv]), self.assertRaises(SystemExit):
                     module.main()
 
+
+class VerifyTest(unittest.TestCase):
+    RULE = dict(yolo=dict(conf=.5, k=1, n=1), threshold=.5, cooldown_s=2.0)
+
+    def with_vlm(self, answers, **options):
+        return dict(clip(alert_at=tuple(answers), **options), vlm={f"{t:.4f}": p for t, p in answers.items()})
+
+    def test_rejected_alert_does_not_start_cooldown(self):
+        item = self.with_vlm({1.0: .1, 2.0: .9, 3.0: .9, 5.0: .8})
+        self.assertEqual(verify.confirmed(item, self.RULE), [2.0, 5.0])
+
+    def test_filter_removes_false_alarm_only(self):
+        clips = [self.with_vlm({2.0: .1, 5.1: .9}, impact=5.0), self.with_vlm({4.0: .2})]
+        before = common.summarize(clips, dict(self.RULE, threshold=0.0), alerts=verify.confirmed)
+        after = common.summarize(clips, self.RULE, alerts=verify.confirmed)
+        self.assertEqual((before["tp"], before["fp"], after["tp"], after["fp"]), (1, 2, 1, 0))
+
+    def test_cut_stays_inside_video_and_image(self):
+        frames = [np.full((90, 160, 3), i, np.uint8) for i in range(5)]
+        full = verify.cut(frames, 4)
+        self.assertEqual([f[0, 0, 0] for f in full], [0, 0, 0, 4, 4, 4, 4, 4])
+        self.assertEqual({f.shape for f in verify.cut(frames, 4, [.95, .9, 1, 1])}, {(448, 448, 3)})
 
 if __name__ == "__main__":
     unittest.main()
