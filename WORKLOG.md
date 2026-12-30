@@ -6,9 +6,9 @@
 
 - **Bài toán:** nhận video CCTV cố định, báo khi có va chạm xe, kèm thời điểm và vị trí.
 - **Cách làm:** ghép ba thời điểm của video vào một ảnh → một mô hình YOLO11 fine-tune → quy tắc cảnh báo k/n.
-- **Đang ở đâu:** đã train hai vòng, chọn được `motion_s2`, có demo. Không có lượt Kaggle nào đang chạy.
+- **Đang ở đâu:** đã train hai vòng, chọn được `motion_s2`, có demo. Vòng 3 đang được chuẩn bị, xem mục 5.
 - **Kết quả:** Strict F1 38,97% trên validation, 28,31% trên new226, 7,69% trên Cohort C. Hơn hẳn bản phức tạp cũ (6,08% trên new226) nhưng còn bỏ sót nhiều, chưa dùng được thực tế.
-- **Việc kế tiếp:** lập tập test mới, xem lỗi trên validation, rồi mới train thêm (mục 5). Người dùng chưa duyệt bắt đầu các việc này.
+- **Việc kế tiếp:** train vòng 3 với ảnh 960, chọn mô hình trên validation, rồi chấm tập test mới SO-TAD đúng một lần (mục 5). Người dùng đã duyệt.
 
 ## 2. Phương pháp
 
@@ -99,15 +99,29 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 | Vòng 1: so ảnh màu với ảnh ba thời điểm | Xong |
 | Vòng 2: thêm ảnh âm, thử mô hình lớn hơn | Xong, chọn `motion_s2` |
 | Demo và hai sơ đồ trong `docs/` | Xong |
-| Tập test mới chưa từng mở | Chưa làm |
-| Xem lỗi trên validation (86/124 va chạm chưa báo đúng lúc) | Chưa làm |
-| Vòng 3 theo lỗi tìm được, tối đa 1–2 vòng | Chưa làm |
+| Tập test mới SO-TAD (`data/so_tad_test.csv`) | Đã khóa danh sách, chưa chấm mô hình nào |
+| Xem lỗi trên validation (86/124 va chạm chưa báo đúng lúc) | Xong |
+| Vòng 3: `motion_960` và `motion_960_near` | Đang tạo dữ liệu 960 trên Kaggle, chưa train |
 | Báo cáo và slide theo hướng mới | Chưa làm, bản v142 vẫn là hướng cũ |
 
-1. **Tập test mới:** tìm nguồn công khai có thời điểm va chạm và có video bình thường đủ dài, kiểm trùng với train, rồi khóa danh sách. Chưa có nguồn nào được chọn.
-2. **Xem lỗi trên validation:** phân loại theo xe nhỏ, trời tối, bị che, nhãn lệch, báo sớm hay muộn.
-3. **Vòng 3:** chỉ sửa một điều dựa trên bước 2. Chọn theo Strict F1 trên validation. Không tăng rõ thì giữ `motion_s2`.
-4. **Chấm tập test mới đúng một lần, rồi viết báo cáo.**
+1. **Train vòng 3:** khi `dacn-yolo-prepare-960` và `dacn-yolo-clips-960` xong thì chạy `kernels push -p kaggle/train_3`. Kết quả lưu vào `outputs/motion_960` và `outputs/motion_960_near`.
+2. **Chọn mô hình:** so Strict F1 trên validation với `motion_s2` (38,97%). Không cao hơn thì giữ `motion_s2`.
+3. **Chấm SO-TAD một lần** bằng mô hình và quy tắc đã khóa. Số chính tính trên `use=main`; nhóm `extra` chỉ báo cáo thêm. Không đổi danh sách hay quy tắc sau khi thấy điểm.
+4. **Viết báo cáo.**
+
+### Tập test mới SO-TAD
+
+- Nguồn: [SO-TAD](https://huggingface.co/datasets/cccccxy/so-tad), mốc va chạm là keyframe của tác giả. Chuẩn bị bằng `kaggle/new_test/` (CPU). Ảnh nằm ở Output của `laqun0211/dacn-yolo-new-test`, cạnh dài 640, đã cắt viền đen. Mô hình 960 phải tạo lại ảnh ở cạnh dài 960 từ cùng danh sách.
+- `main`: 94 vụ xe với xe và 154 clip bình thường (51 phút). `extra`: 134 vụ khác (xe hai bánh, người đi bộ, xe tự đâm, hoặc không nhìn rõ).
+- Đã loại: 24 clip có nền giống dữ liệu cũ (tương quan từ 0,84), 12 clip cùng nguồn YouTube với ACCIDENT, 12 vụ có mốc cách đầu hoặc cuối clip dưới 0,5 giây, 4 clip quay cùng một vụ, và các clip bình thường vượt quá 3 clip mỗi camera.
+- Phân loại do AI xem 5 ảnh quanh mốc của từng vụ, không phải người gán nhãn. Clip bình thường phần lớn là cao tốc nước ngoài, khác camera với các vụ va chạm, nên có thể dễ hơn thực tế.
+
+### Lỗi của `motion_s2` trên validation
+
+- 53 vụ không báo gì, 17 vụ báo lệch quá 2 giây, 9 vụ báo sớm trong 2 giây trước va chạm, 7 vụ báo muộn 0,5–2 giây.
+- Vùng va chạm rộng dưới 40 điểm ảnh (ở ảnh 640): đúng 2/23 vụ; từ 110 điểm ảnh: 24/45. Tông đuôi và quẹt ngang: 3/45; đâm ngang hông: 28/63. Đêm: 8/43; ngày: 30/81.
+- Báo sớm và báo muộn đa số đúng chỗ va chạm. Báo lệch quá 2 giây thì 14/17 vụ sai chỗ.
+- Đổi thời gian nghỉ không làm F1 tăng. Khoảng 91% video ACCIDENT train có cạnh dài từ 960, nên vòng 3 tăng ảnh lên 960.
 
 ## 6. Quy tắc phải giữ
 
@@ -149,3 +163,8 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 - **2026-12-30T11:18:13+07:00** — Viết lại file này thành bản bàn giao theo yêu cầu người dùng. Các mục nhật ký trước giữ nguyên.
   - Đính chính: CADP, STTAD, SO-TAD trên máy chỉ có mẫu thử, chưa đủ làm tập test.
   - Không train thêm, không đổi mô hình hay dữ liệu.
+- **2026-12-30T12:11:19+07:00** — Phân tích lỗi validation, khóa tập test SO-TAD, chuẩn bị vòng 3.
+  - Khóa `data/so_tad_test.csv` trước khi chạy bất kỳ mô hình nào trên SO-TAD. SHA-256 `c73bf322ee9cb8ecf2faebe43da34de39cedde72de227e029acf198a8e59c3c8`.
+  - `motion_960` chỉ đổi cỡ ảnh so với `motion_s2` (batch giảm còn 16 để vừa GPU). `motion_960_near` thêm ảnh âm từ 1,0 đến 0,3 giây trước va chạm.
+  - Tiêu chí chọn chốt trước khi train: Strict F1 trên validation, so với 38,97%.
+  - Đã kiểm: 17 unit test đạt; đọc đúng 2.188 mục trong file nén SO-TAD, CRC khớp, 576/576 clip giải mã được.
