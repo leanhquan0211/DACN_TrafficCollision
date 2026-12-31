@@ -1,0 +1,18 @@
+{
+  "id": "laqun0211/dacn-yolo-train-4",
+  "title": "DACN YOLO train 4",
+  "code_file": "train_4.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [
+    "laqun0211/dacn-yolo-prepare",
+    "laqun0211/dacn-yolo-prepare-syn"
+  ],
+  "model_sources": []
+}

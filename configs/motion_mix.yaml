@@ -1,0 +1,26 @@
+# Vòng 4: giống motion_s2, trộn thêm ảnh từ 2.211 clip mô phỏng của ACCIDENT.
+name: motion_mix
+mode: motion
+extra: [synthetic]
+weights: yolo11s.pt
+
+train:
+  epochs: 20
+  batch: 32
+  workers: 2
+  optimizer: SGD
+  lr0: 0.01
+  lrf: 0.05
+  cos_lr: true
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 2.0
+  mosaic: 0.5
+  close_mosaic: 5
+  scale: 0.3
+  hsv_h: 0.0
+  hsv_s: 0.0
+  hsv_v: 0.4
+  patience: 0         # chạy đủ 20 epoch, không dừng sớm
+  seed: 20261228
+  deterministic: true

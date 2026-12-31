@@ -8,6 +8,7 @@
 Mỗi clip bình thường cho tối đa 60 ảnh âm khi train, 16 khi kiểm tra.
 Thư mục `near` chứa thêm ảnh âm từ 1,0 đến 0,3 giây trước va chạm: xe đã áp sát nhưng chưa chạm.
 Chỉ config có `extra: [near]` mới dùng.
+Thêm --synthetic thì xử lý 2.211 clip mô phỏng của ACCIDENT, ghi vào thư mục `synthetic`, không trộn vào `train`.
 Ảnh âm lấy cùng cảnh với ảnh dương, nên YOLO phải học khoảnh khắc va chạm chứ không
 học kiểu ảnh của từng nguồn. Đây là nhãn suy ra từ mốc va chạm, không phải nhãn vẽ tay.
 """
@@ -166,7 +167,7 @@ def process(row: dict, path: str, scratch: str, size: int = SIZE, modes=MODES) -
     """Xử lý một clip, ghi ra một ZIP tạm trong scratch."""
     import cv2
     cv2.setNumThreads(1)
-    training = row["split"] == "train"
+    training = row["split"] in ("train", "synthetic")
     frame = int(row["impact_frame"]) if row["impact_frame"] else None
     frames, times, pts = sample_video(path, size=size)
     if frame is not None and frame >= len(pts):
@@ -178,9 +179,9 @@ def process(row: dict, path: str, scratch: str, size: int = SIZE, modes=MODES) -
     info = dict(clip_id=row["clip_id"], split=row["split"], dataset=row["dataset"], impact_s=impact,
                 duration_s=pts[-1], native_frames=len(pts), samples=len(times), positive=0, negative=0, near=0, background=background(frames))
     with zipfile.ZipFile(Path(scratch) / f"{row['clip_id']}.zip", "w", zipfile.ZIP_STORED) as archive:
-        if row["split"] in ("train", "val"):
-            positive, negative = choose_samples(times, impact, row["clip_id"], NORMAL_SAMPLES[row["split"]])
-            near = choose_near(times, impact, negative) if training else []
+        if training or row["split"] == "val":
+            positive, negative = choose_samples(times, impact, row["clip_id"], NORMAL_SAMPLES.get(row["split"], 16))
+            near = choose_near(times, impact, negative) if row["split"] == "train" else []
             info.update(positive=len(positive), negative=len(negative), near=len(near))
             for index in positive + negative + near:
                 name = f"{'near' if index in near else row['split']}/{row['clip_id']}_{index:04d}"
@@ -192,6 +193,19 @@ def process(row: dict, path: str, scratch: str, size: int = SIZE, modes=MODES) -
             for index, image in enumerate(frames):
                 archive.writestr(f"clips/{row['clip_id']}/{index:04d}.jpg", jpeg(image, "rgb"))
     return info
+
+
+def synthetic_rows() -> tuple[list[dict], dict[str, str]]:
+    """Clip mô phỏng CARLA của ACCIDENT: có sẵn mốc và hộp va chạm, chỉ dùng để train."""
+    table = next(Path("/kaggle/input").rglob("metadata-synthetic.csv"))
+    rows, paths = [], {}
+    for r in csv.DictReader(table.open(encoding="utf-8-sig")):
+        clip = Path(r["rgb_path"]).stem
+        rows.append(dict(clip_id=clip, dataset="ACCIDENT", split="synthetic", impact_frame=r["accident_frame"],
+                         **{key: r[key] for key in ("x1", "y1", "x2", "y2")}))
+        if (table.parent / r["rgb_path"]).exists():
+            paths[clip] = str(table.parent / r["rgb_path"])
+    return rows, paths
 
 
 def locate(rows: list[dict], scratch: Path) -> dict[str, str]:
@@ -217,16 +231,20 @@ def main() -> int:
     parser.add_argument("--size", type=int, default=SIZE, help="Cạnh dài của ảnh")
     parser.add_argument("--splits", nargs="+", help="Chỉ xử lý các tập này; mặc định là tất cả")
     parser.add_argument("--modes", nargs="*", default=MODES, choices=MODES)
+    parser.add_argument("--synthetic", action="store_true", help="Chỉ xử lý clip mô phỏng")
     parser.add_argument("--limit", type=int, help="Chỉ xử lý N clip mỗi split, để thử nhanh")
     args = parser.parse_args()
     require_kaggle("Chuẩn bị dữ liệu")
-    rows = list(csv.DictReader((ROOT / "data/clips.csv").open(encoding="utf-8")))
-    rows = [r for r in rows if not args.splits or r["split"] in args.splits]
-    boxes = next(Path("/kaggle/input").rglob("metadata-real.csv"))
-    boxes = {Path(r["path"]).stem: r for r in csv.DictReader(boxes.open(encoding="utf-8-sig"))}
-    for row in rows:
-        row.update({key: boxes[row["clip_id"]][key] for key in ("x1", "y1", "x2", "y2")}
-                   if row["dataset"] == "ACCIDENT" else {})
+    if args.synthetic:
+        rows, paths = synthetic_rows()
+    else:
+        rows = list(csv.DictReader((ROOT / "data/clips.csv").open(encoding="utf-8")))
+        rows = [r for r in rows if not args.splits or r["split"] in args.splits]
+        boxes = next(Path("/kaggle/input").rglob("metadata-real.csv"))
+        boxes = {Path(r["path"]).stem: r for r in csv.DictReader(boxes.open(encoding="utf-8-sig"))}
+        for row in rows:
+            row.update({key: boxes[row["clip_id"]][key] for key in ("x1", "y1", "x2", "y2")}
+                       if row["dataset"] == "ACCIDENT" else {})
     if args.limit:
         seen: dict = {}
         rows = [r for r in rows if seen.setdefault((r["split"], r["dataset"]), []).append(r) or
@@ -234,7 +252,8 @@ def main() -> int:
     scratch = Path("/tmp/clips")
     scratch.mkdir(parents=True, exist_ok=True)
     args.output.mkdir(parents=True, exist_ok=True)
-    paths = locate(rows, scratch)
+    if not args.synthetic:
+        paths = locate(rows, scratch)
     missing = [r["clip_id"] for r in rows if r["clip_id"] not in paths]
     print(f"{len(rows)} clip, thiếu video {len(missing)}: {missing[:10]}", flush=True)
 
@@ -272,7 +291,7 @@ def main() -> int:
     (args.output / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2)[:6000])
     bad = [m for m in missing + [e["clip_id"] for e in errors]
-           if next(r for r in rows if r["clip_id"] == m)["split"] != "train"]
+           if next(r for r in rows if r["clip_id"] == m)["split"] not in ("train", "synthetic")]
     if bad:
         raise SystemExit(f"Thiếu clip chấm điểm, không được bỏ qua: {bad}")
     return 0

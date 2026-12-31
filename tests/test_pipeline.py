@@ -129,7 +129,7 @@ class ProjectTest(unittest.TestCase):
         for config in (rgb, motion):
             get_cfg(overrides=dict(config["train"], imgsz=common.SIZE))
         self.assertEqual({k for k in rgb["train"] if rgb["train"][k] != motion["train"][k]}, {"hsv_h", "hsv_s"})
-        for name in ("motion_s2", "motion_m2", "motion_960", "motion_960_near"):
+        for name in ("motion_s2", "motion_m2", "motion_960", "motion_960_near", "motion_mix", "motion_pre"):
             other = common.load_config(ROOT / f"configs/{name}.yaml")
             get_cfg(overrides=dict(other["train"], imgsz=other.get("size", common.SIZE)))
             self.assertEqual((other["name"], other["mode"]), (name, "motion"))

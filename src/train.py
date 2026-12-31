@@ -29,7 +29,7 @@ def main() -> int:
     run.mkdir(parents=True)
     shutil.copy2(project_path(args.config), run / "config.yaml")
     data = run / "dataset.yaml"
-    folders = ["images/train", *(f"images/{name}" for name in config.get("extra", []))]
+    folders = [f"images/{name}" for name in config.get("folders", ["train", *config.get("extra", [])])]
     data.write_text(yaml.safe_dump(dict(path=str(args.data.resolve()), train=folders, val="images/val",
                                         names={0: "accident"}), sort_keys=False), encoding="utf-8")
 

@@ -111,6 +111,7 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 | Vòng 3: `motion_960` và `motion_960_near` | Xong, không vượt 38,97% nên giữ `motion_s2` |
 | Bước VLM xác minh, cắt clip, lưu log, demo cả luồng | Xong |
 | Hai sơ đồ PDF có bước VLM | Xong |
+| Vòng 4: thêm 2.211 clip mô phỏng (`motion_mix`, `motion_pre`), rồi gộp hai mô hình | Đang chạy |
 | Báo cáo và slide theo hướng mới | Chưa làm, bản v142 vẫn là hướng cũ |
 
 Hướng tiếp theo:
@@ -205,3 +206,8 @@ Hướng tiếp theo:
   - `dacn-yolo-verify`: chấm 2.199 báo động trên validation, hai cách nhìn, 1,9 giờ. `dacn-yolo-verify-test`: chấm 531 báo động của quy tắc đã khóa, gồm cả validation, và chạy ba demo, khoảng 22 phút. Validation ra lại đúng 31/14/93.
   - Đã kiểm: 22 unit test đạt; ba demo chạy với VLM thật, lưu đủ video, clip ngắn và `events.jsonl`. Một báo động đổi từ log sang cảnh báo so với lúc chấm hàng loạt (0,5% và 2,0%), do ảnh vào hơi khác.
   - Giữ YOLO11s: YOLO26 chưa thử trên dữ liệu này; mô hình lớn hơn (`motion_m2`) đã thử và không tốt hơn.
+- **2026-12-31T09:33:58+07:00** — Mở vòng 4 để tăng điểm, theo yêu cầu người dùng. Dùng VLM có sẵn, chưa viết báo cáo.
+  - Lý do: `motion_s2` yếu nhất ở tông đuôi và quẹt ngang (3/45), và ban đêm (8/43). Phần mô phỏng CARLA của ACCIDENT có 794 vụ tông đuôi, 405 vụ quẹt ngang, 449 clip ban đêm, đã có mốc và hộp va chạm. Đã xem hai clip mẫu, hộp đúng chỗ va chạm.
+  - Hai cách, mỗi cách một GPU: `motion_mix` trộn ảnh mô phỏng với ảnh thật; `motion_pre` học 8 epoch ảnh mô phỏng (`motion_pre0`) rồi học ảnh thật như `motion_s2`. Các bài tìm được không thống nhất cách nào hơn.
+  - Gộp điểm hai mô hình đã có (lấy trung bình): Strict F1 validation 46,53% với `motion_s2` và `motion_960_near`. Con số này là đỉnh nhọn tại ngưỡng 0,30; ở 0,25 và 0,35 chỉ khoảng 38%. Lấy trung bình F1 trong khoảng ngưỡng ±0,05 thì từ 36,75% lên 42,43%.
+  - Tiêu chí chọn, chốt trước khi train: chỉ dùng validation; quy tắc 2/3, nghỉ 30 giây; xếp hạng bằng Strict F1 trung bình trong khoảng ngưỡng ±0,05; được chọn một mô hình hoặc trung bình của hai mô hình. Hai mô hình phải hơn một mô hình từ 2 điểm mới dùng. Chọn xong mới chấm test một lần. Chưa xem điểm test của bất kỳ cách gộp nào.

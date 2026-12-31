@@ -423,3 +423,13 @@ Nguồn: Qwen3-VL ([arXiv 2511.21631](https://arxiv.org/abs/2511.21631), [mô h�
 - **Chọn Qwen3-VL-4B:** cùng họ với bài gần nhất, chạy được trên một GPU T4 miễn phí của Kaggle. Bản 32B không vừa T4. Dùng sẵn, không fine-tune.
 - **Lựa chọn của đồ án, không lấy từ paper:** 8 ảnh từ 1,2 giây trước đến 1,6 giây sau báo động; phóng to vùng YOLO nghi ngờ; đọc xác suất trả lời "Yes" thay vì sinh văn bản; chỉ loại báo động khi xác suất dưới 1%.
 - **Phép kiểm:** so có và không có VLM với cùng quy tắc YOLO, chọn cách nhìn và ngưỡng trên validation.
+
+### Dữ liệu mô phỏng cho YOLO — 31/12/2026
+
+Nhu cầu: mô hình yếu ở tông đuôi, quẹt ngang và ban đêm, còn dữ liệu thật có nhãn thì đã dùng hết.
+
+Nguồn: phần CARLA của ACCIDENT ([arXiv 2604.09819](https://arxiv.org/abs/2604.09819), CC BY-NC-SA 4.0 trên Kaggle), 2.211 clip có mốc và hộp va chạm. Về cách dùng: với YOLOv3, học mô phỏng trước rồi học ảnh thật không khác rõ so với trộn chung ([arXiv 2312.00694](https://arxiv.org/abs/2312.00694)); một bài về camera ven đường cũng so các cách này với ảnh CARLA ([arXiv 2507.03564](https://arxiv.org/abs/2507.03564)). **Mức kiểm:** mới đọc tóm tắt qua kết quả tìm kiếm, chưa đọc toàn văn.
+
+- **Lựa chọn của đồ án:** thử cả hai cách với cùng recipe của `motion_s2`; 8 epoch cho bước học mô phỏng.
+- **Phép kiểm:** Strict F1 trên validation, toàn bộ là video thật.
+- Quyết định cũ "không đưa synthetic vào train" thuộc giai đoạn B0 và nhằm giữ bộ ảnh khi đó cố định. Nay đổi vì có bằng chứng lỗi cụ thể.
