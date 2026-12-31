@@ -26,10 +26,16 @@ QUESTION = ("These are {n} frames in time order, 0.4 seconds apart, from a fixed
 YOLO_RULES = [dict(conf=c, k=k, n=n) for c, (k, n) in product((0.1, 0.15, 0.2, 0.3, 0.45), ((2, 3), (3, 4)))]
 THRESHOLDS = [round(i / 20, 2) for i in range(20)]      # 0 nghĩa là không lọc
 COOLDOWNS = [0.0, 1.0, 2.0, 5.0, 10.0, 30.0]
-# Khóa trên validation trước khi chấm test: YOLO giữ quy tắc cũ, VLM nhìn vùng phóng to và chỉ được
+# Khóa trên validation trước khi chấm test. Quy tắc YOLO lấy từ report.json của lần chạy; VLM nhìn vùng phóng to và chỉ được
 # loại báo động khi xác suất "có va chạm" dưới 1%. Từ SURE trở lên là chắc, ở giữa là không chắc.
 VIEW, SURE = "zoom", 0.5
-RULE = dict(yolo=dict(conf=0.45, k=2, n=3), threshold=0.01, cooldown_s=30.0)
+RULE = dict(threshold=0.01, cooldown_s=30.0)
+
+
+def yolo_rule(run: Path) -> dict:
+    """Quy tắc k/n đã khóa của lần chạy, bỏ thời gian nghỉ vì có VLM thì nghỉ tính từ lần cảnh báo đã gửi."""
+    rule = json.loads((run / "report.json").read_text(encoding="utf-8"))["strict"]["rule"]
+    return {key: rule[key] for key in ("conf", "k", "n")}
 
 
 def cut(frames, index: int, box=None):
@@ -128,7 +134,7 @@ def infer(run: Path, clips: Path, splits: list[str], view: str, device: str, loc
     chosen = [c for c in json.loads((run / "scores.json").read_text(encoding="utf-8")) if c["split"] in splits]
     for number, clip in enumerate(chosen, 1):
         clip["vlm"] = {}
-        times = candidates(clip, [RULE["yolo"]] if locked else YOLO_RULES)
+        times = candidates(clip, [yolo_rule(run)] if locked else YOLO_RULES)
         if times:
             files = sorted((clips / "clips" / clip["clip_id"]).glob("*.jpg"))
             if len(files) != len(clip["times"]):
@@ -166,12 +172,13 @@ def score(run: Path) -> dict:
 def compare(run: Path) -> dict:
     """Có và không có VLM, cùng quy tắc YOLO, trên mọi tập đã chấm."""
     clips = json.loads((run / f"vlm_{VIEW}.json").read_text(encoding="utf-8"))
-    report = dict(view=VIEW, rule=RULE, chosen_on="val", results={})
+    locked = dict(RULE, yolo=yolo_rule(run))
+    report = dict(view=VIEW, rule=locked, chosen_on="val", results={})
     for split in sorted({c["split"] for c in clips}):
         chosen = [c for c in clips if c["split"] == split]
         report["results"][split] = {
             name: {key: summarize(chosen, rule, window, alerts=confirmed) for key, window in (("strict", WINDOW_S), ("window_2s", 2.0))}
-            for name, rule in (("yolo", dict(RULE, threshold=0.0)), ("yolo_vlm", RULE))}
+            for name, rule in (("yolo", dict(locked, threshold=0.0)), ("yolo_vlm", locked))}
     (run / "report_compare.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 

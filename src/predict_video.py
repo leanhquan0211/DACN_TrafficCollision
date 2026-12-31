@@ -1,6 +1,6 @@
 """Bước 5 - Chạy cả luồng trên một video: YOLO báo động → cắt clip ngắn → VLM xác minh → cảnh báo hoặc lưu log.
 
-    python src/predict_video.py video.mp4 --run outputs/motion_s2 --verify
+    python src/predict_video.py video.mp4 --run outputs/duo --verify
 Bỏ --verify thì chỉ chạy YOLO và quy tắc k/n, không cần GPU lớn.
 
 Kết quả nằm trong outputs/demo/<tên video>/:
@@ -14,6 +14,7 @@ import argparse
 import json
 from pathlib import Path
 
+from evaluate import fuse_sample
 from common import HZ, ROOT, SIZE, STEPS, AlertRule, load_config, make_input, project_path, resize
 
 RED, GRAY = (0, 0, 255), (160, 160, 160)
@@ -31,7 +32,7 @@ def save_clip(path: Path, frames) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("video")
-    parser.add_argument("--run", required=True, help="Thư mục có config.yaml, report.json và weights/best.pt")
+    parser.add_argument("--run", required=True, help="Thư mục có config.yaml, report.json và weights/best.pt (hoặc `members` trỏ tới các model nằm cạnh nó)")
     parser.add_argument("--verify", action="store_true", help="Hỏi VLM trước khi cảnh báo (cần GPU khoảng 12 GB)")
     parser.add_argument("--output", help="Thư mục kết quả, mặc định outputs/demo/<tên video>")
     args = parser.parse_args()
@@ -47,7 +48,7 @@ def main() -> int:
     import verify
 
     # Có VLM thì thời gian nghỉ tính từ lần cảnh báo đã gửi, nên YOLO không tự nghỉ.
-    rule = AlertRule(**(verify.RULE["yolo"] if args.verify else json.loads((run / "report.json").read_text(encoding="utf-8"))["strict"]["rule"]))
+    rule = AlertRule(**(verify.yolo_rule(run) if args.verify else json.loads((run / "report.json").read_text(encoding="utf-8"))["strict"]["rule"]))
     reviewer = None
     if args.verify:
         try:
@@ -57,7 +58,7 @@ def main() -> int:
             reviewer = verify.Reviewer(None)
     before, after = round(-min(verify.OFFSETS) * HZ), round(max(verify.OFFSETS) * HZ)
 
-    model = YOLO(str(run / "weights/best.pt"))
+    models = [YOLO(str(folder / "weights/best.pt")) for folder in [run.parent / name for name in config.get("members", [])] or [run]]
     source = cv2.VideoCapture(args.video)
     fps = source.get(cv2.CAP_PROP_FPS) or 25.0
     output.mkdir(parents=True)
@@ -98,13 +99,14 @@ def main() -> int:
                 recent.append(small)
                 samples += 1
             recent = recent[-KEEP:]
-            found = model.predict(make_input(recent[-(max(STEPS) + 1):], min(len(recent), max(STEPS) + 1) - 1, mode),
-                                  imgsz=size, conf=0.01, verbose=False)[0].boxes
-            box, score, place = None, 0.0, [0.0, 0.0, 1.0, 1.0]
-            if len(found):
-                top = int(found.conf.argmax())
-                score, place = float(found.conf[top]), found.xyxyn[top].tolist()
-                box = (*place, score) if score > rule.conf else None
+            picture, found = make_input(recent[-(max(STEPS) + 1):], min(len(recent), max(STEPS) + 1) - 1, mode), []
+            for model in models:
+                boxes = model.predict(picture, imgsz=size, conf=0.01, verbose=False)[0].boxes
+                top = int(boxes.conf.argmax()) if len(boxes) else None
+                found.append((0.0, None) if top is None else (float(boxes.conf[top]), boxes.xyxyn[top].tolist()))
+            score, place = fuse_sample(found)
+            box = (*place, score) if place and score > rule.conf else None
+            place = place or [0.0, 0.0, 1.0, 1.0]
             if rule.step(time_s, score):
                 waiting.append(dict(time_s=time_s, sample=samples - 1, box=place))
             while waiting and (not reviewer or samples - 1 >= waiting[0]["sample"] + after):

@@ -211,3 +211,8 @@ Hướng tiếp theo:
   - Hai cách, mỗi cách một GPU: `motion_mix` trộn ảnh mô phỏng với ảnh thật; `motion_pre` học 8 epoch ảnh mô phỏng (`motion_pre0`) rồi học ảnh thật như `motion_s2`. Các bài tìm được không thống nhất cách nào hơn.
   - Gộp điểm hai mô hình đã có (lấy trung bình): Strict F1 validation 46,53% với `motion_s2` và `motion_960_near`. Con số này là đỉnh nhọn tại ngưỡng 0,30; ở 0,25 và 0,35 chỉ khoảng 38%. Lấy trung bình F1 trong khoảng ngưỡng ±0,05 thì từ 36,75% lên 42,43%.
   - Tiêu chí chọn, chốt trước khi train: chỉ dùng validation; quy tắc 2/3, nghỉ 30 giây; xếp hạng bằng Strict F1 trung bình trong khoảng ngưỡng ±0,05; được chọn một mô hình hoặc trung bình của hai mô hình. Hai mô hình phải hơn một mô hình từ 2 điểm mới dùng. Chọn xong mới chấm test một lần. Chưa xem điểm test của bất kỳ cách gộp nào.
+- **2026-12-31T18:09:30+07:00** — Train xong vòng 4 và khóa mô hình mới trước khi chấm test.
+  - Đủ 2.211 clip mô phỏng, không lỗi: 12.152 ảnh dương, 23.711 ảnh âm. Train đủ 20 epoch, 5,3 giờ GPU.
+  - Strict F1 validation trung bình quanh ngưỡng: `motion_s2` 36,75%, `motion_pre` 40,92%, `motion_mix` 42,23%, `motion_s2` + `motion_mix` 46,14%. Cặp này đứng đầu trong 7 mô hình đơn và 21 cặp, hơn mô hình đơn tốt nhất 3,9 điểm nên được chọn theo tiêu chí đã chốt.
+  - Khóa `configs/duo.yaml`: ngưỡng 0,44, quy tắc 2/3, nghỉ 30 giây. Validation: đúng 46, nhầm 28, sót 78, Strict F1 46,46%. Vì chọn từ 28 phương án nên con số này có thể hơi lạc quan.
+  - Bước VLM giữ nguyên, ngưỡng 1%. Chưa xem điểm test nào của `motion_mix`, `motion_pre` hay các cặp.

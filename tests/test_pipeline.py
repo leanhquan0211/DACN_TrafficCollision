@@ -64,6 +64,19 @@ class ScoreTest(unittest.TestCase):
         self.assertEqual((result["fp"], result["legacy_fp"], result["normal_clips_with_alert"]), (2, 2, 1))
         self.assertAlmostEqual(result["false_alerts_per_normal_hour"], 120)
 
+    def test_fusion_averages_scores_and_keeps_surest_box(self):
+        a, b = (dict(clip_id="x", scores=s, boxes=o) for s, o in (([.2, .9], [None, [0, 0, 1, 1]]), ([.6, .1], [[0, 0, .5, .5], None])))
+        merged = evaluate.fuse_clips([[a], [b]])[0]
+        self.assertEqual((merged["scores"], merged["boxes"]), ([.4, .5], [[0, 0, .5, .5], [0, 0, 1, 1]]))
+        with self.assertRaises(ValueError):
+            evaluate.fuse_clips([[a], [dict(b, clip_id="y")]])
+
+    def test_steady_rule_ignores_a_lucky_peak(self):
+        hit = lambda score: dict(clip(impact=5.0), scores=[score if t == 5.1 or t == 5.2 else 0.0 for t in clip()["times"]])
+        noise = lambda score: dict(clip(seconds=30.0), scores=[score if 9 < i < 13 else 0.0 for i in range(300)])
+        rule, steady = evaluate.steady_rule([hit(.605), noise(.305)])
+        self.assertTrue(.35 <= rule["conf"] <= .55 and steady == 1.0)
+
     def test_rule_is_chosen_for_requested_metric(self):
         clips = [clip((5.1,), impact=5.0), clip(seconds=30.0)]
         self.assertEqual(common.summarize(clips, evaluate.choose_rule(clips, "f1"))["f1"], 1.0)
@@ -186,7 +199,7 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual([e and e["decision"] for e in events], ["no_collision", "unsure", None, "no_collision", "vlm_error"])
         offline = dict(times=list(answers), scores=[0] * 5, vlm={f"{t:.4f}": 1.0 if p is None else p for t, p in answers.items()})
         with mock.patch.object(verify, "alerts_of", return_value=list(answers)):
-            self.assertEqual(verify.confirmed(offline, verify.RULE), [e["time_s"] for e in events if e and e["sent"]])
+            self.assertEqual(verify.confirmed(offline, dict(verify.RULE, yolo={})), [e["time_s"] for e in events if e and e["sent"]])
 
 if __name__ == "__main__":
     unittest.main()

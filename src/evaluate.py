@@ -4,6 +4,8 @@ Chấm điểm từng mẫu (Kaggle, GPU):
     python src/evaluate.py infer --run outputs/motion --clips /tmp/data --device 0
 Chọn quy tắc cảnh báo trên validation, khóa lại rồi mới chấm tập test (chỉ tính số, máy nào cũng chạy được):
     python src/evaluate.py score --run outputs/motion
+Gộp điểm hai model đã chấm và chọn ngưỡng trên validation (chỉ tính số, không in điểm test):
+    python src/evaluate.py fuse --run outputs/duo --members outputs/motion_s2 outputs/motion_mix
 """
 from __future__ import annotations
 
@@ -12,7 +14,9 @@ import json
 from itertools import product
 from pathlib import Path
 
-from common import SIZE, load_config, make_input, require_kaggle, project_path, summarize
+import yaml
+
+from common import SIZE, WINDOW_S, load_config, make_input, require_kaggle, project_path, summarize
 
 CONFS = [0.01, 0.02, 0.03, 0.05, 0.07] + [round(i / 100, 2) for i in range(10, 96, 5)]
 K_OF_N = [(1, 1), (2, 2), (2, 3), (3, 3), (3, 4), (3, 5), (4, 5)]
@@ -66,17 +70,63 @@ def score(run: Path) -> dict:
     return report
 
 
+def fuse_sample(found: list[tuple[float, list | None]]) -> tuple[float, list | None]:
+    """Gộp kết quả của nhiều model tại một mẫu: điểm trung bình, hộp của model chắc chắn nhất."""
+    return sum(score for score, _ in found) / len(found), max(found, key=lambda item: item[0])[1]
+
+
+def fuse_clips(members: list[list[dict]]) -> list[dict]:
+    result = []
+    for same in zip(*members):
+        if len({(c["clip_id"], len(c["scores"])) for c in same}) != 1:
+            raise ValueError(f"Các model không cùng clip hoặc số mẫu: {[c['clip_id'] for c in same]}")
+        merged = [fuse_sample(list(zip(*pair))) for pair in zip(zip(*(c["scores"] for c in same)), zip(*(c["boxes"] for c in same)))]
+        result.append(dict(same[0], scores=[s for s, _ in merged], boxes=[b for _, b in merged]))
+    return result
+
+
+def steady_rule(clips: list[dict], reach: int = 5) -> tuple[dict, float]:
+    """Ngưỡng có Strict F1 trung bình cao nhất trong khoảng ±0,05, để tránh chọn trúng một đỉnh may mắn."""
+    rules = [dict(conf=round(0.10 + i / 100, 2), k=2, n=3, cooldown_s=30.0) for i in range(61)]
+    values = [summarize(clips, rule, WINDOW_S)["f1"] for rule in rules]
+    steady = {i: sum(values[i - reach:i + reach + 1]) / (2 * reach + 1) for i in range(reach, len(rules) - reach)}
+    best = max(steady, key=steady.get)
+    return rules[best], steady[best]
+
+
+def fuse(run: Path, members: list[Path]) -> None:
+    if run.exists():
+        raise SystemExit(f"Đã có {run}, không ghi đè kết quả cũ.")
+    configs = [load_config(m / "config.yaml") for m in members]
+    if len({(c["mode"], c.get("size", SIZE)) for c in configs}) != 1:
+        raise SystemExit("Các model phải dùng cùng loại ảnh và cùng cỡ ảnh.")
+    clips = fuse_clips([json.loads((m / "scores.json").read_text(encoding="utf-8")) for m in members])
+    rule, steady = steady_rule([c for c in clips if c["split"] == "val"])
+    run.mkdir(parents=True)
+    (run / "scores.json").write_text(json.dumps(clips), encoding="utf-8")
+    config = dict(name=run.name, mode=configs[0]["mode"], size=configs[0].get("size", SIZE), members=[m.name for m in members])
+    (run / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    val = {key: summarize([c for c in clips if c["split"] == "val"], rule, window) for key, window in (("results", WINDOW_S), ("results_window_2s", 2.0))}
+    report = dict(strict=dict(rule=rule, chosen_on="val", steady_f1=steady, **{key: dict(val=m) for key, m in val.items()}))
+    (run / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps(report, indent=2))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=("infer", "score"))
+    parser.add_argument("step", choices=("infer", "score", "fuse"))
     parser.add_argument("--run", required=True)
     parser.add_argument("--clips", type=Path)
+    parser.add_argument("--members", nargs="+", help="Các model cần gộp")
     parser.add_argument("--device", default="0")
     args = parser.parse_args()
     run = project_path(args.run)
     if args.step == "infer":
         require_kaggle("Đánh giá hàng loạt")
         infer(run, args.clips, args.device)
+        return 0
+    if args.step == "fuse":
+        fuse(run, [project_path(m) for m in args.members])
         return 0
     for name, part in score(run).items():
         print(f"\n{run.name} | {name} | {part['rule']}")

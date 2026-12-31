@@ -1,0 +1,7 @@
+# Mô hình được chọn sau vòng 4: trung bình điểm của hai YOLO11s, cùng ảnh ba thời điểm cỡ 640.
+# Không train; `rule` chọn trên validation bằng evaluate.steady_rule và khóa trước khi chấm test.
+name: duo
+mode: motion
+size: 640
+members: [motion_s2, motion_mix]
+rule: {conf: 0.44, k: 2, n: 3, cooldown_s: 30.0}
