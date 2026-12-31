@@ -5,12 +5,12 @@
 ## 1. Tóm tắt
 
 - **Bài toán:** nhận video CCTV cố định, báo khi có va chạm xe, kèm thời điểm và vị trí.
-- **Cách làm:** ghép ba thời điểm của video vào một ảnh → một mô hình YOLO11 fine-tune → quy tắc báo động k/n → VLM xác minh → cảnh báo hoặc lưu log.
+- **Cách làm:** ghép ba thời điểm của video vào một ảnh → hai YOLO11s fine-tune, lấy điểm trung bình → quy tắc báo động k/n → VLM xác minh → cảnh báo hoặc lưu log.
 - **Yêu cầu của giảng viên:** sơ đồ phải có bước cắt clip ngắn và VLM xác minh (ví dụ Qwen3-VL). Có va chạm, không chắc hoặc VLM lỗi thì cảnh báo; không va chạm thì lưu log.
-- **Đang ở đâu:** đã train ba vòng. Vòng 3 không tốt hơn nên giữ `motion_s2`. Đã chấm một lần trên tập test mới SO-TAD. Đã thêm bước VLM và demo cả luồng.
-- **Kết quả:** Strict F1 38,97% trên validation, **28,38% trên SO-TAD (test mới)**, 28,31% trên new226, 7,69% trên Cohort C. Hơn hẳn bản phức tạp cũ (6,08% trên new226) nhưng còn bỏ sót nhiều, chưa dùng được thực tế.
-- **Thêm VLM:** clip bình thường bị báo giảm từ 22 xuống 0 trên 239 clip test. Strict F1 gần như không đổi: SO-TAD 31,11%, new226 24,73%, Cohort C 12,90%.
-- **Việc kế tiếp:** viết báo cáo theo hướng mới (mục 5).
+- **Đang ở đâu:** đã train bốn vòng. Mô hình được chọn là `duo` (`motion_s2` + `motion_mix`), khóa ở `configs/duo.yaml`. Bước VLM và demo cả luồng đã chạy với `duo`.
+- **Kết quả, chỉ YOLO:** Strict F1 46,46% trên validation, **36,73% trên SO-TAD**, 37,18% trên new226, 16,00% trên Cohort C. Gộp ba tập test tăng 8,7 điểm so với `motion_s2`. Hơn hẳn bản phức tạp cũ (6,08% trên new226) nhưng còn bỏ sót nhiều, chưa dùng được thực tế.
+- **Thêm VLM:** clip bình thường bị báo giảm từ 15 xuống 0 trên 239 clip test, nhưng Strict F1 gộp ba tập giảm từ 34,97% xuống 30,43% vì VLM loại nhầm vụ thật.
+- **Việc kế tiếp:** người dùng muốn tiếp tục tăng điểm, chưa viết báo cáo (mục 5).
 
 ## 2. Phương pháp
 
@@ -24,7 +24,7 @@
 | Xác minh | Lấy 8 ảnh quanh báo động, phóng to vùng nghi va chạm, hỏi Qwen3-VL-4B | `src/verify.py` |
 | Demo | Chạy cả luồng, lưu video, clip ngắn và `events.jsonl` | `src/predict_video.py` |
 
-- **Quy tắc đang dùng:** độ tin cậy trên 0,45 ở ít nhất 2 trong 3 mẫu gần nhất, sau mỗi lần báo nghỉ 30 giây. Có VLM thì 30 giây tính từ lần cảnh báo đã gửi.
+- **Quy tắc đang dùng:** độ tin cậy trung bình của hai mô hình trên 0,44 ở ít nhất 2 trong 3 mẫu gần nhất, sau mỗi lần báo nghỉ 30 giây. Có VLM thì 30 giây tính từ lần cảnh báo đã gửi.
 - **Quy tắc VLM:** chỉ giữ lại trong log khi xác suất có va chạm dưới 1% (`RULE` trong `src/verify.py`).
 - **Strict F1, thước đo chính:** cảnh báo chỉ đúng khi nằm trong 0,5 giây kể từ lúc va chạm, mọi cảnh báo khác là báo nhầm.
 - **`legacy_f1`:** cách chấm cũ, bỏ qua phần lớn báo nhầm. Chỉ dùng để so với mốc 56,76%.
@@ -50,6 +50,7 @@ Số ảnh từ một clip va chạm: 5–6 ảnh dương trong 0,5 giây từ l
 | `motion_m2` | Dữ liệu như `motion_s2`, YOLO11m | 32,69 | 20,67 | 11,94 |
 | `motion_960` | Như `motion_s2`, ảnh 960 | 35,07 | 24,58 | 13,33 |
 | `motion_960_near` | Như `motion_960`, thêm ảnh từ 1,0 đến 0,3 giây trước va chạm | 32,61 | 21,74 | 8,33 |
+| **`duo`** | Trung bình `motion_s2` và `motion_mix` (trộn thêm 2.211 clip mô phỏng) | **46,46** | **37,18** | **16,00** |
 
 Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md](README.md).
 
@@ -58,7 +59,7 @@ Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md]
 | Nội dung | Vị trí | Có trên Git |
 |---|---|---|
 | Code, config, danh sách clip, test | Nhánh `yolo-only` | Có |
-| Mô hình, điểm từng mẫu, log train | `outputs/<tên>/` trên máy; vòng 2 còn ở Output của `laqun0211/dacn-yolo-train`, vòng 3 ở `laqun0211/dacn-yolo-train-3`, điểm SO-TAD ở `laqun0211/dacn-yolo-so-tad`, điểm VLM ở `laqun0211/dacn-yolo-verify` và `dacn-yolo-verify-test` | Không |
+| Mô hình, điểm từng mẫu, log train | `outputs/<tên>/` trên máy; vòng 2 còn ở Output của `laqun0211/dacn-yolo-train`, vòng 3 ở `laqun0211/dacn-yolo-train-3`, điểm SO-TAD ở `laqun0211/dacn-yolo-so-tad`, điểm VLM ở `laqun0211/dacn-yolo-verify` và `dacn-yolo-verify-test`; vòng 4 ở `dacn-yolo-train-4`, điểm test của `duo` ở `dacn-yolo-duo-test` | Không |
 | Ảnh ghép đã tạo (`motion.zip`, `rgb.zip`, `clips.zip`) | Output của notebook riêng tư `laqun0211/dacn-yolo-prepare` | Không |
 | Script dựng hai sơ đồ PDF | `outputs/pipeline_diagram/` trên máy | Không |
 | Video gốc ACCIDENT, TAD | `data_raw/` trên máy (một phần), Kaggle và link tác giả | Không |
@@ -68,7 +69,7 @@ Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md]
 
 ## 4. Cách chạy và lỗi đã gặp
 
-Kiểm nhanh trên máy: `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests` (22 test).
+Kiểm nhanh trên máy: `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests` (24 test).
 
 Chạy trên Kaggle, theo đúng thứ tự:
 
@@ -111,13 +112,14 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 | Vòng 3: `motion_960` và `motion_960_near` | Xong, không vượt 38,97% nên giữ `motion_s2` |
 | Bước VLM xác minh, cắt clip, lưu log, demo cả luồng | Xong |
 | Hai sơ đồ PDF có bước VLM | Xong |
-| Vòng 4: thêm 2.211 clip mô phỏng (`motion_mix`, `motion_pre`), rồi gộp hai mô hình | Đang chạy |
+| Vòng 4: thêm 2.211 clip mô phỏng (`motion_mix`, `motion_pre`), rồi gộp hai mô hình | Xong, chọn `duo` |
 | Báo cáo và slide theo hướng mới | Chưa làm, bản v142 vẫn là hướng cũ |
 
 Hướng tiếp theo:
 
-1. **Viết báo cáo với `motion_s2` và VLM** (đề xuất). Dùng SO-TAD làm kết quả chính, new226 và Cohort C để đối chiếu.
-2. **Train thêm một vòng** nếu còn thời gian. Lỗi lớn nhất là không báo gì. Tăng ảnh lên 960, mô hình lớn hơn và ảnh âm sắp va chạm đều đã thử mà không hơn. SO-TAD đã mở nên không còn là test nguyên vẹn cho vòng mới.
+1. **Sửa bước VLM** (đề xuất). VLM đang loại nhầm vụ thật; đổi ngưỡng không cứu được. Thử cách hỏi hoặc cách cắt ảnh khác, vẫn dùng mô hình có sẵn. Validation chỉ có 10 clip bình thường và không clip nào bị báo, nên chưa đo được lợi ích của VLM; cần thêm clip bình thường chưa dùng để chọn.
+2. **Xem lại lỗi validation của `duo`** rồi mới quyết định có train vòng 5 hay không. Ảnh 960, mô hình lớn hơn và ảnh âm sắp va chạm đều đã thử mà không hơn.
+3. **Viết báo cáo** khi người dùng yêu cầu. Dùng SO-TAD làm kết quả chính, new226 và Cohort C để đối chiếu.
 
 ### Tập test mới SO-TAD
 
@@ -130,7 +132,7 @@ Hướng tiếp theo:
 - Nới cửa sổ lên 2 giây: `main` 48,65%, `extra` 39,80%. Trong 94 vụ `main`: 49 vụ không báo gì, 15 vụ báo muộn 0,5–2 giây.
 - Không chấm mô hình khác trên SO-TAD để tránh chọn mô hình theo test.
 
-### Bước VLM xác minh
+### Bước VLM xác minh với `motion_s2` (trước vòng 4)
 
 | Tập | Strict F1 không VLM → có VLM | Báo nhầm | Clip bình thường bị báo |
 |---|---:|---:|---:|
@@ -216,3 +218,10 @@ Hướng tiếp theo:
   - Strict F1 validation trung bình quanh ngưỡng: `motion_s2` 36,75%, `motion_pre` 40,92%, `motion_mix` 42,23%, `motion_s2` + `motion_mix` 46,14%. Cặp này đứng đầu trong 7 mô hình đơn và 21 cặp, hơn mô hình đơn tốt nhất 3,9 điểm nên được chọn theo tiêu chí đã chốt.
   - Khóa `configs/duo.yaml`: ngưỡng 0,44, quy tắc 2/3, nghỉ 30 giây. Validation: đúng 46, nhầm 28, sót 78, Strict F1 46,46%. Vì chọn từ 28 phương án nên con số này có thể hơi lạc quan.
   - Bước VLM giữ nguyên, ngưỡng 1%. Chưa xem điểm test nào của `motion_mix`, `motion_pre` hay các cặp.
+- **2026-12-31T18:52:02+07:00** — Chấm test `duo` sau khi khóa ở commit `f12d1ed0`.
+  - `dacn-yolo-duo-test`: `motion_mix` ra lại đúng 40/47/84 trên validation, ngưỡng tính lại đúng 0,44, rồi mới gộp và chấm.
+  - Chỉ YOLO, so với `motion_s2`: SO-TAD 28,38 → 36,73%, new226 28,31 → 37,18%, Cohort C 7,69 → 16,00%. Gộp ba tập +8,7 điểm (khoảng tin cậy 95% +4,1 đến +13,1, bootstrap theo camera hoặc video gốc, 2.000 lần). Nhóm phụ SO-TAD không tăng rõ: 14,29 → 15,47%, còn cửa sổ 2 giây giảm 39,80 → 35,36%.
+  - Có VLM: SO-TAD 34,33%, new226 30,00%, Cohort C 18,18%. Gộp ba tập, VLM làm Strict F1 giảm 4,5 điểm (-8,2 đến -1,1) nhưng clip bình thường bị báo từ 15 xuống 0. Không đổi ngưỡng VLM sau khi xem test.
+  - Trên validation, 8/47 báo động đúng bị VLM chấm xác suất bằng 0. Mọi ngưỡng từ 0,01% đến 2% đều cho Strict F1 thấp hơn không lọc.
+  - Còn 5,65 giờ GPU miễn phí tới 02/01/2027. 24 unit test đạt. Hai sơ đồ PDF đã đổi sang hai YOLO11s và dữ liệu mô phỏng.
+  - Ba demo của `duo` trong `outputs/demo_duo/`: `ALFF5620ljk_8_00` lưu log 2 lần báo nhầm, cảnh báo 1 lần sát lúc va chạm; `e__4RhcKov4_00` cảnh báo đúng vụ nhưng sau va chạm 0,77 giây; `39Ac-6i9SVM_00` bỏ sót vụ thật ở giây 4,33, hai báo nhầm được đưa vào log. Demo đọc video gốc nên thời điểm báo động lệch đôi chút so với lúc chấm hàng loạt.

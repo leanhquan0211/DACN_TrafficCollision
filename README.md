@@ -1,10 +1,10 @@
 # Phát hiện va chạm giao thông bằng YOLO
 
-Đồ án chuyên ngành. Fine-tune một mô hình YOLO11 để nhận ra vùng va chạm xe trong video CCTV cố định, rồi báo động khi vùng đó xuất hiện đủ nhiều lần. Mỗi báo động được một mô hình ngôn ngữ thị giác (VLM) xem lại trước khi gửi cảnh báo.
+Đồ án chuyên ngành. Fine-tune YOLO11 để nhận ra vùng va chạm xe trong video CCTV cố định, rồi báo động khi vùng đó xuất hiện đủ nhiều lần. Mỗi báo động được một mô hình ngôn ngữ thị giác (VLM) xem lại trước khi gửi cảnh báo.
 
 ```text
-Huấn luyện   clip va chạm + clip bình thường → ảnh ghép ba thời điểm → fine-tune YOLO11 → best.pt
-Sử dụng      video → ghép ba thời điểm → YOLO11 → vượt ngưỡng ở ít nhất 2/3 mẫu gần nhất → báo động
+Huấn luyện   clip thật + clip mô phỏng → ảnh ghép ba thời điểm → fine-tune hai YOLO11s
+Sử dụng      video → ghép ba thời điểm → điểm trung bình của hai YOLO11s → vượt ngưỡng ở ít nhất 2/3 mẫu gần nhất → báo động
 Xác minh     báo động → cắt clip ngắn → Qwen3-VL-4B → cảnh báo, hoặc lưu log nếu VLM rất chắc là không va chạm
 ```
 
@@ -18,7 +18,31 @@ YOLO thường chỉ nhìn từng ảnh nên không thấy được chuyển đ�
 
 ## Kết quả
 
-Mô hình được chọn là **`motion_s2`** (YOLO11s), vì có Strict F1 cao nhất trên validation. Tiêu chí này chốt trước khi train vòng 2 và giữ nguyên ở vòng 3. Ngưỡng và quy tắc k/n cũng chọn trên validation rồi khóa lại trước khi chấm test.
+Mô hình được chọn là **`duo`**: chạy hai YOLO11s trên cùng một ảnh rồi lấy trung bình độ tin cậy.
+
+- `motion_s2` học từ video camera thật.
+- `motion_mix` học cùng dữ liệu đó, trộn thêm 2.211 clip mô phỏng của bộ ACCIDENT.
+
+Cặp mô hình, ngưỡng 0,44 và quy tắc 2/3 đều chọn trên validation, khóa trên Git trước khi chấm test.
+
+**So với mô hình trước, chỉ tính YOLO.** Strict F1 chỉ tính đúng khi cảnh báo nằm trong 0,5 giây kể từ lúc va chạm.
+
+| Tập | Đúng | Báo nhầm | Strict F1 (%) | F1 cửa sổ 2 giây (%) | Strict F1 thay đổi, khoảng tin cậy 95% |
+|---|---:|---:|---:|---:|---:|
+| Validation, 124 vụ | 38 → 46 | 33 → 28 | 38,97 → 46,46 | 46,15 → 53,54 | dùng để chọn |
+| **SO-TAD, xe với xe, 94 vụ** | 21 → 27 | 33 → 26 | 28,38 → **36,73** | 48,65 → 54,42 | +8,4 (+0,6 đến +16,6) |
+| new226, 217 vụ | 46 → 58 | 62 → 37 | 28,31 → **37,18** | 40,00 → 46,79 | +8,9 (+2,8 đến +14,7) |
+| Cohort C, 26 vụ | 2 → 4 | 24 → 20 | 7,69 → **16,00** | 15,38 → 20,00 | +8,3 (-11,7 đến +29,3) |
+| Gộp ba tập test | 69 → 89 | 119 → 83 | 26,29 → **34,97** | 40,00 → 46,37 | **+8,7 (+4,1 đến +13,1)** |
+| SO-TAD, nhóm phụ, 134 vụ | 14 → 14 | 48 → 33 | 14,29 → 15,47 | 39,80 → 35,36 | +1,2 (-4,4 đến +7,0) |
+
+- **Tìm được nhiều vụ hơn và báo nhầm ít hơn** trên cả ba tập test chính.
+- **Không giúp nhóm phụ** (xe hai bánh, người đi bộ, xe tự gây tai nạn). Phần mô phỏng gần như chỉ có va chạm giữa các xe.
+- Ba tập test đều đã mở trước đó, nhưng chưa được dùng để chọn cặp này.
+
+### Các mô hình đơn, vòng 1 đến 3
+
+`motion_s2` có Strict F1 cao nhất trên validation trong ba vòng đầu. Tiêu chí này chốt trước khi train vòng 2 và giữ nguyên ở vòng 3.
 
 **Strict F1, thước đo chính (%).** Cảnh báo chỉ đúng khi nằm trong 0,5 giây kể từ lúc va chạm. Mọi cảnh báo khác đều là báo nhầm.
 
@@ -32,7 +56,7 @@ Mô hình được chọn là **`motion_s2`** (YOLO11s), vì có Strict F1 cao n
 | `motion_960` | Như `motion_s2`, ảnh 960 | 35,07 | 24,58 | **13,33** |
 | `motion_960_near` | Như `motion_960`, thêm ảnh sắp va chạm | 32,61 | 21,74 | 8,33 |
 
-**Tập test mới SO-TAD (%).** Danh sách clip được khóa trước khi chạy bất kỳ mô hình nào, sau đó `motion_s2` được chấm đúng một lần bằng quy tắc đã khóa.
+**`motion_s2` trên tập test SO-TAD (%).** Danh sách clip được khóa trước khi chạy bất kỳ mô hình nào, sau đó `motion_s2` được chấm đúng một lần bằng quy tắc đã khóa.
 
 | Nhóm | Cảnh báo đúng khi nằm trong | Precision | Recall | F1 | Khoảng tin cậy 95% của F1 |
 |---|---|---:|---:|---:|---:|
@@ -65,6 +89,21 @@ Cách đọc hai bảng:
 
 Với quy tắc đã khóa (ngưỡng 0,45, 2/3 mẫu, nghỉ 30 giây), `motion_s2` trên new226 đạt Precision 42,6%, Recall 21,2%, trễ trung bình 0,21 giây ở các lần báo đúng.
 
+### Vòng 4: thêm clip mô phỏng và gộp hai mô hình
+
+Tông đuôi, quẹt ngang và ban đêm là chỗ yếu nhất của `motion_s2`. Phần mô phỏng của ACCIDENT có 794 vụ tông đuôi, 405 vụ quẹt ngang và 449 clip ban đêm, đã có sẵn mốc và hộp va chạm.
+
+Để tránh chọn trúng một đỉnh may mắn, bảng này dùng Strict F1 trung bình trong khoảng ngưỡng ±0,05 trên validation:
+
+| Phương án | Strict F1 trung bình quanh ngưỡng (%) |
+|---|---:|
+| `motion_s2` | 36,75 |
+| `motion_pre`: học mô phỏng trước, rồi học ảnh thật | 40,92 |
+| `motion_mix`: trộn mô phỏng với ảnh thật | 42,23 |
+| **`duo`: `motion_s2` + `motion_mix`** | **46,14** |
+
+`duo` đứng đầu trong 7 mô hình đơn và 21 cặp. Vì chọn từ 28 phương án nên điểm validation có thể hơi lạc quan.
+
 ## Bước VLM xác minh
 
 Khi YOLO báo động, chương trình lấy 8 ảnh từ 1,2 giây trước đến 1,6 giây sau, phóng to vùng nghi va chạm rồi hỏi Qwen3-VL-4B có va chạm hay không. Mô hình này dùng sẵn, không train thêm.
@@ -72,7 +111,21 @@ Khi YOLO báo động, chương trình lấy 8 ảnh từ 1,2 giây trước đ�
 - **Cảnh báo** nếu VLM nói có, không chắc, hoặc bị lỗi. Gửi kèm thời điểm và vị trí.
 - **Lưu log** nếu xác suất có va chạm dưới 1%, để người kiểm tra lại.
 
-Kết quả với cùng mô hình `motion_s2` và cùng quy tắc YOLO. Cách nhìn và ngưỡng 1% chọn trên validation, khóa trước khi chấm các tập còn lại:
+Kết quả của `duo` khi không có → có VLM:
+
+| Tập | Đúng | Báo nhầm | Precision (%) | Strict F1 (%) | F1 cửa sổ 2 giây (%) | Clip bình thường bị báo |
+|---|---:|---:|---:|---:|---:|---:|
+| Validation | 46 → 34 | 28 → 12 | 62,2 → 73,9 | **46,46** → 40,00 | 53,54 → 44,71 | 0 → 0 trên 10 |
+| SO-TAD, xe với xe | 27 → 23 | 26 → 17 | 50,9 → 57,5 | **36,73** → 34,33 | 54,42 → 52,24 | 6 → **0** trên 154 |
+| new226 | 58 → 42 | 37 → 21 | 61,1 → 66,7 | **37,18** → 30,00 | 46,79 → 37,14 | 0 → 0 trên 9 |
+| Cohort C | 4 → 3 | 20 → 4 | 16,7 → 42,9 | 16,00 → **18,18** | 20,00 → 24,24 | 9 → **0** trên 76 |
+| Gộp ba tập test | 89 → 68 | 83 → 42 | 51,7 → 61,8 | **34,97** → 30,43 | 46,37 → 40,72 | 15 → **0** trên 239 |
+
+- **VLM vẫn xóa hết báo nhầm trên clip bình thường**, nhưng nay làm Strict F1 giảm 4,5 điểm (khoảng tin cậy 95%: -8,2 đến -1,1).
+- **Lý do:** YOLO đã tốt hơn nên phần VLM loại nhầm lộ rõ hơn. Trên validation, 8/47 báo động đúng bị VLM chấm xác suất bằng 0, nên đổi ngưỡng không cứu được.
+- **Cả luồng có VLM vẫn hơn bản trước:** 30,43% so với 25,84% khi gộp ba tập test (+4,6 điểm, khoảng tin cậy 95%: +0,2 đến +9,3).
+
+Kết quả trước đó, với `motion_s2` và cùng ngưỡng VLM. Cách nhìn và ngưỡng 1% chọn trên validation, khóa trước khi chấm các tập còn lại:
 
 | Tập | Đúng | Báo nhầm | Precision (%) | Strict F1 (%) | F1 cửa sổ 2 giây (%) | Clip bình thường bị báo |
 |---|---:|---:|---:|---:|---:|---:|
@@ -90,8 +143,9 @@ Kết quả với cùng mô hình `motion_s2` và cùng quy tắc YOLO. Cách nh
 
 ## Giới hạn
 
-- Mô hình vẫn bỏ sót khoảng bốn trên năm vụ va chạm ở thước đo chặt, chưa dùng được cho cảnh báo thực tế.
-- Cohort C vẫn rất yếu: đúng 2/26 va chạm. Với 26 va chạm, thứ hạng giữa các mô hình ở tập này không đáng tin.
+- Ở thước đo chặt, mô hình vẫn bỏ sót khoảng ba trên bốn vụ va chạm, chưa dùng được cho cảnh báo thực tế.
+- Chạy hai mô hình nên phần YOLO tốn gấp đôi thời gian tính.
+- Cohort C vẫn rất yếu: đúng 4/26 va chạm. Với 26 va chạm, thứ hạng giữa các mô hình ở tập này không đáng tin.
 - new226 và Cohort C đã được mở nhiều lần từ giai đoạn trước. Việc thêm clip bình thường ở vòng 2 cũng một phần do kết quả Cohort C của vòng 1. Kết luận cuối nên dựa vào SO-TAD.
 - SO-TAD nay đã mở, không dùng lại làm test nguyên vẹn. Mốc va chạm là keyframe của tác giả, chưa kiểm được có đúng là lúc chạm đầu tiên hay không. Việc chia nhóm vụ do AI xem ảnh, không phải người gán nhãn. Clip bình thường phần lớn là cao tốc nước ngoài, có thể dễ hơn thực tế.
 - Nhãn ảnh suy ra từ mốc va chạm và hộp của bộ ACCIDENT, không phải vẽ tay từng ảnh.
@@ -116,6 +170,7 @@ src/common.py            ghép ảnh, quy tắc cảnh báo, cách chấm
 kaggle/prepare/          chạy bước 1 trên Kaggle (CPU)
 kaggle/train/            chạy bước 2 và 3 trên Kaggle (GPU T4 x2)
 kaggle/prepare_960/, clips_960/, train_3/   vòng 3 với ảnh 960
+kaggle/prepare_syn/, train_4/, duo_test/    vòng 4: clip mô phỏng, train, chấm cặp được chọn
 kaggle/new_test/, so_tad/                   chuẩn bị và chấm tập test SO-TAD
 kaggle/verify/, verify_test/                chọn cách dùng VLM, rồi so có và không có VLM
 tests/                   kiểm phần logic, không cần GPU
@@ -134,13 +189,13 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests
 ```
 
-**Demo một video ngắn.** Cần có thư mục `outputs/motion_s2` trên máy:
+**Demo một video ngắn.** Cần có `outputs/duo`, `outputs/motion_s2` và `outputs/motion_mix` trên máy:
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 src/predict_video.py video.mp4 --run outputs/motion_s2
+.\.venv\Scripts\python.exe -X utf8 src/predict_video.py video.mp4 --run outputs/duo
 ```
 
-Lệnh trên chỉ chạy YOLO và quy tắc k/n. Thêm `--verify` để chạy đủ bước VLM; bước này cần `transformers` và GPU khoảng 12 GB, nên chạy trên Kaggle. Ba demo có VLM nằm trong `outputs/demo/`, gồm video đã vẽ, các clip ngắn và `events.jsonl`.
+Lệnh trên chỉ chạy YOLO và quy tắc k/n. Thêm `--verify` để chạy đủ bước VLM; bước này cần `transformers` và GPU khoảng 12 GB, nên chạy trên Kaggle. Ba demo có VLM nằm trong `outputs/demo_duo/`, gồm video đã vẽ, các clip ngắn và `events.jsonl`.
 
 **Chuẩn bị dữ liệu, train và đánh giá** chỉ chạy trên Kaggle bản miễn phí. Script trên Kaggle tự lấy code từ nhánh `yolo-only`, nên phải push code trước:
 
@@ -156,6 +211,12 @@ kaggle kernels output laqun0211/dacn-yolo-train -p <thư mục>
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 src/evaluate.py score --run outputs/motion_s2
+```
+
+**Gộp hai mô hình đã chấm** và chọn ngưỡng trên validation:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 src/evaluate.py fuse --run outputs/<tên mới> --members outputs/motion_s2 outputs/motion_mix
 ```
 
 ## Phần đã lưu trữ
