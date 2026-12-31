@@ -56,7 +56,8 @@ def main() -> int:
         except Exception as error:                    # không nạp được VLM thì mọi báo động đều gửi
             print(f"Không nạp được VLM: {error}")
             reviewer = verify.Reviewer(None)
-    before, after = round(-min(verify.OFFSETS) * HZ), round(max(verify.OFFSETS) * HZ)
+    offsets = verify.VIEWS[verify.VIEW]["offsets"]
+    before, after = round(-min(offsets) * HZ), round(max(offsets) * HZ)
 
     models = [YOLO(str(folder / "weights/best.pt")) for folder in [run.parent / name for name in config.get("members", [])] or [run]]
     source = cv2.VideoCapture(args.video)

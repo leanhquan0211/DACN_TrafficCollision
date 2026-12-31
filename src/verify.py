@@ -19,16 +19,30 @@ from pathlib import Path
 from common import HZ, WINDOW_S, alerts_of, project_path, require_kaggle, summarize
 
 MODEL, REVISION = "Qwen/Qwen3-VL-4B-Instruct", "ebb281ec70b05090aa6165b016eac8ec08e71b17"
-OFFSETS = (-1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2, 1.6)   # giây so với lúc báo động
-QUESTION = ("These are {n} frames in time order, 0.4 seconds apart, from a fixed traffic surveillance camera. "
-            "Do they show a traffic collision, meaning a vehicle actually hits another vehicle, a person or an object? "
-            "Vehicles that only pass close to each other, queue or brake are not a collision. Answer Yes or No.")
+SLOW = (-1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2, 1.6)      # giây so với lúc báo động
+FAST = (-0.6, -0.4, -0.2, 0.0, 0.2, 0.4, 0.6, 0.8)
+VIEWS = {                                               # cách cắt đoạn ngắn cho VLM; `scale` là độ rộng so với hộp của YOLO
+    "full": dict(offsets=SLOW),
+    "zoom": dict(offsets=SLOW, scale=2.5, square=True),
+    "tight": dict(offsets=SLOW, scale=1.6),
+    "dense": dict(offsets=FAST, scale=1.6)}
+QUESTIONS = {
+    "strict": "These are {n} frames in time order, {step} seconds apart, from a fixed traffic surveillance camera. "
+              "Do they show a traffic collision, meaning a vehicle actually hits another vehicle, a person or an object? "
+              "Vehicles that only pass close to each other, queue or brake are not a collision. Answer Yes or No.",
+    "contact": "These are {n} frames in time order, {step} seconds apart, cropped from a fixed traffic surveillance camera around a spot "
+               "where a crash may have just happened. Compare how the vehicles and people move from frame to frame. "
+               "Does any vehicle make contact with another vehicle, a person or an object, even lightly, "
+               "such as a rear-end, side-swipe or angle crash? Answer Yes or No.",
+    "normal": "These are {n} frames in time order, {step} seconds apart, cropped from a fixed traffic surveillance camera around a spot "
+              "where a crash may have just happened. Is this only normal traffic, with no contact between any vehicles, people or objects? "
+              "Answer Yes or No."}                      # câu này hỏi ngược, `score` tự đảo lại thành xác suất có va chạm
 YOLO_RULES = [dict(conf=c, k=k, n=n) for c, (k, n) in product((0.1, 0.15, 0.2, 0.3, 0.45), ((2, 3), (3, 4)))]
 THRESHOLDS = [round(i / 20, 2) for i in range(20)]      # 0 nghĩa là không lọc
 COOLDOWNS = [0.0, 1.0, 2.0, 5.0, 10.0, 30.0]
 # Khóa trên validation trước khi chấm test. Quy tắc YOLO lấy từ report.json của lần chạy; VLM nhìn vùng phóng to và chỉ được
 # loại báo động khi xác suất "có va chạm" dưới 1%. Từ SURE trở lên là chắc, ở giữa là không chắc.
-VIEW, SURE = "zoom", 0.5
+VIEW, QUESTION, SURE = "zoom", "strict", 0.5
 RULE = dict(threshold=0.01, cooldown_s=30.0)
 
 
@@ -38,17 +52,25 @@ def yolo_rule(run: Path) -> dict:
     return {key: rule[key] for key in ("conf", "k", "n")}
 
 
-def cut(frames, index: int, box=None):
+def cut(frames, index: int, box=None, view: str | None = None):
     """Đoạn ngắn quanh mẫu `index`. Có `box` (0..1) thì phóng to vùng YOLO nghi va chạm."""
     import cv2
-    picked = [frames[min(max(0, index + round(s * HZ)), len(frames) - 1)] for s in OFFSETS]
-    if box is None:
+    how = VIEWS[view or VIEW]
+    picked = [frames[min(max(0, index + round(s * HZ)), len(frames) - 1)] for s in how["offsets"]]
+    if box is None or "scale" not in how:
         return picked
     h, w = picked[0].shape[:2]
     cx, cy = (box[0] + box[2]) / 2 * w, (box[1] + box[3]) / 2 * h
-    side = min(max(160.0, 2.5 * (box[2] - box[0]) * w, 2.5 * (box[3] - box[1]) * h), w, h)
-    x, y = (int(min(max(0, c - side / 2), size - side)) for c, size in ((cx, w), (cy, h)))
-    return [cv2.resize(f[y:y + int(side), x:x + int(side)], (448, 448), interpolation=cv2.INTER_CUBIC) for f in picked]
+    wide, high = how["scale"] * (box[2] - box[0]) * w, how["scale"] * (box[3] - box[1]) * h
+    if how.get("square"):
+        wide = high = min(max(160.0, wide, high), w, h)
+        size = (448, 448)
+    else:                                               # cắt sát hộp, giữ hình dạng của hộp nhưng không dẹt quá 2:1
+        wide, high = max(112.0, wide, high / 2), max(112.0, high, wide / 2)
+        wide, high = min(wide, w), min(high, h)
+        size = tuple(round(v * 512 / max(wide, high)) for v in (wide, high))
+    x, y = (int(min(max(0, c - side / 2), limit - side)) for c, side, limit in ((cx, wide, w), (cy, high, h)))
+    return [cv2.resize(f[y:y + int(high), x:x + int(wide)], size, interpolation=cv2.INTER_CUBIC) for f in picked]
 
 
 class Verifier:
@@ -65,17 +87,18 @@ class Verifier:
         encode = lambda word: self.processor.tokenizer.encode(word, add_special_tokens=False)
         self.ids = {name: sorted({encode(v)[0] for v in values if len(encode(v)) == 1}) for name, values in words.items()}
 
-    def score(self, images) -> float:
+    def score(self, images, view: str | None = None, question: str | None = None) -> float:
         import cv2
         from PIL import Image
+        question, offsets = question or QUESTION, VIEWS[view or VIEW]["offsets"]
         content = [dict(type="image", image=Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB))) for f in images]
-        content.append(dict(type="text", text=QUESTION.format(n=len(images))))
+        content.append(dict(type="text", text=QUESTIONS[question].format(n=len(images), step=round(offsets[1] - offsets[0], 1))))
         inputs = self.processor.apply_chat_template([dict(role="user", content=content)], tokenize=True,
                                                     add_generation_prompt=True, return_dict=True, return_tensors="pt")
         with self.torch.inference_mode():
             logits = self.model(**inputs.to(self.model.device), logits_to_keep=1).logits[0, -1].float()
         yes, no = (self.torch.logsumexp(logits[self.ids[name]], 0) for name in ("yes", "no"))
-        value = float(self.torch.sigmoid(yes - no))
+        value = float(self.torch.sigmoid(no - yes if question == "normal" else yes - no))
         if value != value:
             raise ValueError("VLM trả về NaN")
         return round(value, 4)
@@ -142,7 +165,7 @@ def infer(run: Path, clips: Path, splits: list[str], view: str, device: str, loc
             frames = [cv2.imread(str(path)) for path in files]
         for t in times:
             index = clip["times"].index(t)
-            clip["vlm"][f"{t:.4f}"] = verifier.score(cut(frames, index, clip["boxes"][index] if view == "zoom" else None))
+            clip["vlm"][f"{t:.4f}"] = verifier.score(cut(frames, index, clip["boxes"][index], view), view)
             count += 1
         result.append(clip)
         if number % 20 == 0:
@@ -189,7 +212,7 @@ def main() -> int:
     parser.add_argument("--run", required=True)
     parser.add_argument("--clips", type=Path)
     parser.add_argument("--splits", nargs="+", default=["val"])
-    parser.add_argument("--view", choices=("full", "zoom"), default="zoom")
+    parser.add_argument("--view", choices=tuple(VIEWS), default=VIEW)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--locked", action="store_true", help="Chỉ chấm báo động của quy tắc đã khóa")
     args = parser.parse_args()

@@ -433,3 +433,12 @@ Nguồn: phần CARLA của ACCIDENT ([arXiv 2604.09819](https://arxiv.org/abs/2
 - **Lựa chọn của đồ án:** thử cả hai cách với cùng recipe của `motion_s2`; 8 epoch cho bước học mô phỏng.
 - **Phép kiểm:** Strict F1 trên validation, toàn bộ là video thật.
 - Quyết định cũ "không đưa synthetic vào train" thuộc giai đoạn B0 và nhằm giữ bộ ảnh khi đó cố định. Nay đổi vì có bằng chứng lỗi cụ thể.
+
+### Sửa cách hỏi VLM — 31/12/2026
+
+Nhu cầu: VLM loại nhầm vụ thật. Xem ảnh thì thấy chỗ va chạm quá nhỏ trong khung đưa cho VLM.
+
+Nguồn: độ chính xác của mô hình ngôn ngữ - thị giác giảm mạnh khi vật được hỏi nhỏ, và cắt ảnh sát vật giúp cải thiện ([arXiv 2310.16033](https://arxiv.org/abs/2310.16033), [arXiv 2502.17422](https://arxiv.org/abs/2502.17422)); một luồng hai bước trên ACCIDENT cũng cắt vùng 2,5 lần rồi hỏi lại VLM ([arXiv 2605.01512](https://arxiv.org/abs/2605.01512)). **Mức kiểm:** mới đọc đoạn trích từ kết quả tìm kiếm, chưa đọc toàn văn.
+
+- **Lựa chọn của đồ án:** cắt 1,6 lần hộp của YOLO, 0,2 giây một ảnh, ba câu hỏi. Các con số này không lấy từ paper.
+- **Phép kiểm:** chọn trên clip của tập train mà VLM chưa học, xác nhận trên validation.

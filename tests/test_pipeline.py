@@ -175,9 +175,17 @@ class VerifyTest(unittest.TestCase):
 
     def test_cut_stays_inside_video_and_image(self):
         frames = [np.full((90, 160, 3), i, np.uint8) for i in range(5)]
-        full = verify.cut(frames, 4)
+        full = verify.cut(frames, 4, view="full")
         self.assertEqual([f[0, 0, 0] for f in full], [0, 0, 0, 4, 4, 4, 4, 4])
-        self.assertEqual({f.shape for f in verify.cut(frames, 4, [.95, .9, 1, 1])}, {(448, 448, 3)})
+        self.assertEqual({f.shape for f in verify.cut(frames, 4, [.95, .9, 1, 1], "zoom")}, {(448, 448, 3)})
+        self.assertEqual({f.shape for f in verify.cut(frames, 4, [.95, .9, 1, 1], "tight")}, {(411, 512, 3)})
+        self.assertEqual([f[0, 0, 0] for f in verify.cut(frames, 2, [0, 0, 1, 1], "dense")], [0, 0, 0, 2, 4, 4, 4, 4])
+
+    def test_tight_view_follows_the_box(self):
+        frames = [np.zeros((360, 640, 3), np.uint8)]
+        frames[0][100:180, 300:460] = 255
+        share = {name: verify.cut(frames, 0, [300 / 640, 100 / 360, 460 / 640, 180 / 360], name)[0].mean() / 255 for name in ("zoom", "tight")}
+        self.assertGreater(share["tight"], 3 * share["zoom"])
 
     def test_only_a_confident_no_is_held_back(self):
         self.assertEqual([verify.decide(p) for p in (None, .9, .01, .0099)], ["vlm_error", "collision", "unsure", "no_collision"])

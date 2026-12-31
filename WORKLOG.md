@@ -225,3 +225,9 @@ Hướng tiếp theo:
   - Trên validation, 8/47 báo động đúng bị VLM chấm xác suất bằng 0. Mọi ngưỡng từ 0,01% đến 2% đều cho Strict F1 thấp hơn không lọc.
   - Còn 5,65 giờ GPU miễn phí tới 02/01/2027. 24 unit test đạt. Hai sơ đồ PDF đã đổi sang hai YOLO11s và dữ liệu mô phỏng.
   - Ba demo của `duo` trong `outputs/demo_duo/`: `ALFF5620ljk_8_00` lưu log 2 lần báo nhầm, cảnh báo 1 lần sát lúc va chạm; `e__4RhcKov4_00` cảnh báo đúng vụ nhưng sau va chạm 0,77 giây; `39Ac-6i9SVM_00` bỏ sót vụ thật ở giây 4,33, hai báo nhầm được đưa vào log. Demo đọc video gốc nên thời điểm báo động lệch đôi chút so với lúc chấm hàng loạt.
+- **2026-12-31T21:05:12+07:00** — Mở thí nghiệm sửa bước VLM theo yêu cầu người dùng, vẫn dùng Qwen3-VL-4B có sẵn.
+  - Xem ảnh của 12 báo động validation bị VLM chấm xác suất rất thấp dù sát lúc va chạm: đa số nhìn thấy hai xe chạm nhau. Khung phóng to quá rộng nên chỗ va chạm chỉ chiếm một góc; các ảnh cách nhau 0,4 giây dễ nhảy qua lúc chạm; câu hỏi nhắc sẵn "chạy sát nhau không phải va chạm".
+  - Thử 3 cách cắt (`zoom` cũ, `tight` cắt sát hộp, `dense` cắt sát và 0,2 giây một ảnh) x 3 câu hỏi (`strict` cũ, `contact` hỏi có chạm nhau không, `normal` hỏi ngược).
+  - Tiêu chí, chốt trước khi chạy. Chọn trên nhóm `dev` lấy từ tập train (160 clip va chạm, 86 clip bình thường), vì VLM không học các clip này: với từng cách hoặc trung bình của hai cách, đặt ngưỡng giữ lại ít nhất 95% báo động đúng, rồi chọn cách loại được nhiều báo nhầm nhất. Hai cách phải hơn một cách từ 5 điểm phần trăm mới dùng. Sau đó xác nhận trên validation bằng Strict F1.
+  - Thử thêm việc để VLM cứu báo động yếu (YOLO từ 0,30 đến 0,44) khi VLM rất chắc. Chỉ dùng nếu Strict F1 validation tăng ít nhất 2 điểm. Khóa xong mới chấm test một lần.
+  - Giới hạn: YOLO đã học clip `dev` nên báo động đúng ở đó dễ hơn thực tế.
