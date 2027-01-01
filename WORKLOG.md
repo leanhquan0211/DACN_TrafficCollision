@@ -9,7 +9,7 @@
 - **Yêu cầu của giảng viên:** sơ đồ phải có bước cắt clip ngắn và VLM xác minh (ví dụ Qwen3-VL). Có va chạm, không chắc hoặc VLM lỗi thì cảnh báo; không va chạm thì lưu log.
 - **Đang ở đâu:** đã train bốn vòng. Mô hình được chọn là `duo` (`motion_s2` + `motion_mix`), khóa ở `configs/duo.yaml`. Bước VLM và demo cả luồng đã chạy với `duo`.
 - **Kết quả, chỉ YOLO:** Strict F1 46,46% trên validation, **36,73% trên SO-TAD**, 37,18% trên new226, 16,00% trên Cohort C. Gộp ba tập test tăng 8,7 điểm so với `motion_s2`. Hơn hẳn bản phức tạp cũ (6,08% trên new226) nhưng còn bỏ sót nhiều, chưa dùng được thực tế.
-- **Thêm VLM:** clip bình thường bị báo giảm từ 15 xuống 0 trên 239 clip test, nhưng Strict F1 gộp ba tập giảm từ 34,97% xuống 30,43% vì VLM loại nhầm vụ thật.
+- **Luồng đầy đủ có VLM (đang dùng):** Strict F1 49,74% trên validation, **40,79% trên SO-TAD**, 40,13% trên new226, 19,51% trên Cohort C. Gộp ba tập test: chỉ YOLO 34,97%, có VLM 38,67%; clip bình thường bị báo giảm từ 15 xuống 1 trên 239. Mức tăng so với chỉ YOLO chưa chắc chắn (-1,2 đến +8,4).
 - **Việc kế tiếp:** người dùng muốn tiếp tục tăng điểm, chưa viết báo cáo (mục 5).
 
 ## 2. Phương pháp
@@ -21,11 +21,11 @@
 | Train | YOLO11s từ trọng số COCO, một lớp `accident`, ảnh 640, 20 epoch | `src/train.py`, `configs/motion_s2.yaml` |
 | Chọn quy tắc | Thử ngưỡng, k/n và thời gian nghỉ trên validation, giữ bộ có Strict F1 cao nhất | `src/evaluate.py` |
 | Chấm test | Dùng đúng quy tắc đã khóa | `src/evaluate.py` |
-| Xác minh | Lấy 8 ảnh quanh báo động, phóng to vùng nghi va chạm, hỏi Qwen3-VL-4B | `src/verify.py` |
+| Xác minh | Lấy 8 ảnh quanh báo động, cắt sát vùng nghi va chạm, hỏi Qwen3-VL-4B có chạm nhau không | `src/verify.py` |
 | Demo | Chạy cả luồng, lưu video, clip ngắn và `events.jsonl` | `src/predict_video.py` |
 
 - **Quy tắc đang dùng:** độ tin cậy trung bình của hai mô hình trên 0,44 ở ít nhất 2 trong 3 mẫu gần nhất, sau mỗi lần báo nghỉ 30 giây. Có VLM thì 30 giây tính từ lần cảnh báo đã gửi.
-- **Quy tắc VLM:** chỉ giữ lại trong log khi xác suất có va chạm dưới 1% (`RULE` trong `src/verify.py`).
+- **Quy tắc VLM:** báo động chỉ bị giữ lại trong log khi xác suất có va chạm dưới 1,85%. Nghi ngờ yếu (YOLO từ 0,30 đến 0,44) chỉ được cảnh báo khi VLM từ 95% (`RULE` trong `src/verify.py`). Nhánh nghi ngờ yếu không có trong sơ đồ của giảng viên, tắt bằng `rescue=None`.
 - **Strict F1, thước đo chính:** cảnh báo chỉ đúng khi nằm trong 0,5 giây kể từ lúc va chạm, mọi cảnh báo khác là báo nhầm.
 - **`legacy_f1`:** cách chấm cũ, bỏ qua phần lớn báo nhầm. Chỉ dùng để so với mốc 56,76%.
 
@@ -59,7 +59,7 @@ Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md]
 | Nội dung | Vị trí | Có trên Git |
 |---|---|---|
 | Code, config, danh sách clip, test | Nhánh `yolo-only` | Có |
-| Mô hình, điểm từng mẫu, log train | `outputs/<tên>/` trên máy; vòng 2 còn ở Output của `laqun0211/dacn-yolo-train`, vòng 3 ở `laqun0211/dacn-yolo-train-3`, điểm SO-TAD ở `laqun0211/dacn-yolo-so-tad`, điểm VLM ở `laqun0211/dacn-yolo-verify` và `dacn-yolo-verify-test`; vòng 4 ở `dacn-yolo-train-4`, điểm test của `duo` ở `dacn-yolo-duo-test` | Không |
+| Mô hình, điểm từng mẫu, log train | `outputs/<tên>/` trên máy; vòng 2 còn ở Output của `laqun0211/dacn-yolo-train`, vòng 3 ở `laqun0211/dacn-yolo-train-3`, điểm SO-TAD ở `laqun0211/dacn-yolo-so-tad`, điểm VLM ở `laqun0211/dacn-yolo-verify` và `dacn-yolo-verify-test`; vòng 4 ở `dacn-yolo-train-4`, điểm test của `duo` ở `dacn-yolo-duo-test`; cách hỏi VLM mới ở `dacn-yolo-verify-2` và `dacn-yolo-vlm-test-2` | Không |
 | Ảnh ghép đã tạo (`motion.zip`, `rgb.zip`, `clips.zip`) | Output của notebook riêng tư `laqun0211/dacn-yolo-prepare` | Không |
 | Script dựng hai sơ đồ PDF | `outputs/pipeline_diagram/` trên máy | Không |
 | Video gốc ACCIDENT, TAD | `data_raw/` trên máy (một phần), Kaggle và link tác giả | Không |
@@ -69,7 +69,7 @@ Bảng đầy đủ, khoảng tin cậy và giới hạn nằm trong [README.md]
 
 ## 4. Cách chạy và lỗi đã gặp
 
-Kiểm nhanh trên máy: `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests` (24 test).
+Kiểm nhanh trên máy: `.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests` (26 test).
 
 Chạy trên Kaggle, theo đúng thứ tự:
 
@@ -113,12 +113,13 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 | Bước VLM xác minh, cắt clip, lưu log, demo cả luồng | Xong |
 | Hai sơ đồ PDF có bước VLM | Xong |
 | Vòng 4: thêm 2.211 clip mô phỏng (`motion_mix`, `motion_pre`), rồi gộp hai mô hình | Xong, chọn `duo` |
+| Sửa cách hỏi VLM, thêm nhánh nghi ngờ yếu, chấm test | Xong |
 | Báo cáo và slide theo hướng mới | Chưa làm, bản v142 vẫn là hướng cũ |
 
 Hướng tiếp theo:
 
-1. **Sửa bước VLM** (đề xuất). VLM đang loại nhầm vụ thật; đổi ngưỡng không cứu được. Thử cách hỏi hoặc cách cắt ảnh khác, vẫn dùng mô hình có sẵn. Validation chỉ có 10 clip bình thường và không clip nào bị báo, nên chưa đo được lợi ích của VLM; cần thêm clip bình thường chưa dùng để chọn.
-2. **Xem lại lỗi validation của `duo`** rồi mới quyết định có train vòng 5 hay không. Ảnh 960, mô hình lớn hơn và ảnh âm sắp va chạm đều đã thử mà không hơn.
+1. **Vòng 5, nếu muốn tăng điểm tiếp:** giúp YOLO thấy va chạm nhỏ và tông đuôi, quẹt ngang trên cao tốc. Ứng viên: `motion_mix` với ảnh 960 (ảnh 960 mới thử khi chưa có dữ liệu mô phỏng). Chưa có bằng chứng là sẽ hơn.
+2. **Không cần làm tiếp:** rút ngắn thời gian nghỉ khi VLM không chắc. Đã tính trên validation, vẫn 48 vụ đúng, báo nhầm không giảm.
 3. **Viết báo cáo** khi người dùng yêu cầu. Dùng SO-TAD làm kết quả chính, new226 và Cohort C để đối chiếu.
 
 ### Tập test mới SO-TAD
@@ -237,3 +238,10 @@ Hướng tiếp theo:
   - Validation: không VLM 46,46%; VLM cũ 40,00%; VLM mới chỉ lọc 45,50%; VLM mới có cứu nghi ngờ yếu (YOLO từ 0,30, VLM từ 0,95) 49,74%, đúng 48, nhầm 21. Phần cứu tăng hơn 2 điểm nên được dùng. Mức 0,95 nằm giữa vùng bằng phẳng 0,90–0,99.
   - Chưa chắc chắn: so với không VLM, khoảng tin cậy 95% của mức tăng trên validation là -2,5 đến +9,4. Trên `dev`, phần cứu làm Strict F1 giảm (50,58 → 48,85%), nhưng YOLO đã học các clip đó.
   - Khác sơ đồ của giảng viên một điểm: thêm nhánh nghi ngờ yếu. Báo động chính vẫn theo đúng sơ đồ. Nghi ngờ yếu mà VLM không rất chắc, hoặc VLM lỗi, thì chỉ lưu log. Chưa xem điểm test nào của cách mới.
+- **2027-01-01T15:34:00+07:00** — Chấm test cách dùng VLM mới sau khi khóa ở commit `2360a9c0`.
+  - `dacn-yolo-vlm-test-2`: khoảng 35 phút, không lỗi. Validation ra lại đúng 48/21/76 như lúc chọn.
+  - Strict F1, chỉ YOLO → VLM cũ → VLM mới: SO-TAD 36,73 → 34,33 → 40,79%; new226 37,18 → 30,00 → 40,13%; Cohort C 16,00 → 18,18 → 19,51%; gộp ba tập 34,97 → 30,43 → 38,67%; nhóm phụ SO-TAD 15,47 → 14,94 → 27,14%.
+  - Gộp ba tập: hơn VLM cũ 8,2 điểm (+2,8 đến +13,7). Hơn chỉ YOLO 3,7 điểm (-1,2 đến +8,4), chưa chắc chắn. Chỉ lọc, không cứu: hơn 2,0 điểm (+0,1 đến +4,1). Khoảng tin cậy 95%, bootstrap theo camera hoặc video gốc, 5.000 lần.
+  - Demo `ALFF5620ljk_8_00` nay xấu hơn bản cũ: cảnh báo nhầm ở giây 4,44 (VLM 2,5%) rồi nghỉ 30 giây, bỏ lỡ va chạm ở giây 8,1. `39Ac-6i9SVM_00` bỏ sót vụ thật ở giây 4,33 và cảnh báo nhầm ở giây 27,5. `e__4RhcKov4_00` cảnh báo đúng vụ nhưng muộn 0,77 giây.
+  - 76 vụ còn sót trên validation: 55 vụ hệ thống không báo gì, trong đó 39 vụ YOLO chấm dưới 0,30 nên VLM không được hỏi; 21 vụ báo sớm, muộn hoặc sai lúc. Số vụ đúng theo nhóm: vùng va chạm rộng dưới 40 điểm ảnh 1/23, tông đuôi và quẹt ngang 5/45, cao tốc 3/33, ban đêm 8/43.
+  - Hai sơ đồ PDF, README và `outputs/README.md` đã cập nhật. 26 unit test đạt.

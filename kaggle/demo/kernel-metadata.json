@@ -1,0 +1,21 @@
+{
+  "id": "laqun0211/dacn-yolo-demo",
+  "title": "DACN YOLO demo",
+  "code_file": "demo.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "picekl/accident"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "laqun0211/dacn-yolo-train",
+    "laqun0211/dacn-yolo-train-4",
+    "laqun0211/dacn-yolo-duo-test"
+  ],
+  "model_sources": []
+}

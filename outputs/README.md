@@ -15,7 +15,10 @@ Chỉ nằm trên máy, không đưa lên Git. Mỗi lần train là một thư 
 | `motion_s2_so_tad/` | Điểm của `motion_s2` trên tập test SO-TAD, chỉ chấm một lần |
 | `motion_s2_vlm/` | Điểm VLM trên validation, hai cách nhìn, dùng để chọn cách dùng VLM |
 | `motion_s2_vlm_test/` | So có và không có VLM trên các tập test, quy tắc đã khóa |
-| `demo_duo/` | Ba demo cả luồng của `duo` có VLM: video, clip ngắn, `events.jsonl` |
+| `duo_vlm_2/` | Điểm của 3 cách cắt x 3 câu hỏi VLM trên clip train và validation, dùng để chọn |
+| `duo_vlm_2_test/` | **Luồng đầy đủ đang dùng** trên validation và các tập test |
+| `demo_duo_vlm_2/` | Demo cả luồng đang dùng: video, clip ngắn, `events.jsonl` |
+| `demo_duo/` | Ba demo với cách dùng VLM cũ |
 | `demo/` | Ba demo cũ, dùng `motion_s2` |
 | `motion/` | Vòng 1, ảnh ba thời điểm |
 | `rgb/` | Vòng 1, ảnh màu thường, dùng làm đối chứng |

@@ -6,6 +6,7 @@
 Huấn luyện   clip thật + clip mô phỏng → ảnh ghép ba thời điểm → fine-tune hai YOLO11s
 Sử dụng      video → ghép ba thời điểm → điểm trung bình của hai YOLO11s → vượt ngưỡng ở ít nhất 2/3 mẫu gần nhất → báo động
 Xác minh     báo động → cắt clip ngắn → Qwen3-VL-4B → cảnh báo, hoặc lưu log nếu VLM rất chắc là không va chạm
+             nghi ngờ yếu (YOLO chưa đủ ngưỡng) → VLM xem lại → chỉ cảnh báo khi VLM chắc từ 95%
 ```
 
 Sơ đồ: [bản đơn giản](docs/SO_DO_PIPELINE_DON_GIAN.pdf), [bản chi tiết](docs/SO_DO_PIPELINE_YOLO.pdf).
@@ -106,40 +107,42 @@ Tông đuôi, quẹt ngang và ban đêm là chỗ yếu nhất của `motion_s2
 
 ## Bước VLM xác minh
 
-Khi YOLO báo động, chương trình lấy 8 ảnh từ 1,2 giây trước đến 1,6 giây sau, phóng to vùng nghi va chạm rồi hỏi Qwen3-VL-4B có va chạm hay không. Mô hình này dùng sẵn, không train thêm.
+Khi YOLO báo động, chương trình lấy 8 ảnh từ 0,6 giây trước đến 0,8 giây sau, cắt sát vùng nghi va chạm rồi hỏi Qwen3-VL-4B có xe nào chạm vào xe, người hoặc vật khác không. Mô hình này dùng sẵn, không train thêm.
 
 - **Cảnh báo** nếu VLM nói có, không chắc, hoặc bị lỗi. Gửi kèm thời điểm và vị trí.
-- **Lưu log** nếu xác suất có va chạm dưới 1%, để người kiểm tra lại.
+- **Lưu log** nếu xác suất có va chạm dưới 1,85%, để người kiểm tra lại.
+- **Nghi ngờ yếu:** khi độ tin cậy của YOLO chỉ từ 0,30 đến 0,44, VLM vẫn xem lại. Chỉ cảnh báo nếu VLM chắc từ 95%, còn lại lưu log. Nhánh này do đồ án thêm, không có trong sơ đồ giảng viên yêu cầu; tắt bằng `rescue=None` trong `RULE` của `src/verify.py`.
 
-Kết quả của `duo` khi không có → có VLM:
+Cách cắt, câu hỏi và ngưỡng 1,85% chọn trên 239 clip lấy từ tập train mà VLM chưa học. Nhánh nghi ngờ yếu chọn trên validation. Tất cả khóa trên Git trước khi chấm test.
 
-| Tập | Đúng | Báo nhầm | Precision (%) | Strict F1 (%) | F1 cửa sổ 2 giây (%) | Clip bình thường bị báo |
-|---|---:|---:|---:|---:|---:|---:|
-| Validation | 46 → 34 | 28 → 12 | 62,2 → 73,9 | **46,46** → 40,00 | 53,54 → 44,71 | 0 → 0 trên 10 |
-| SO-TAD, xe với xe | 27 → 23 | 26 → 17 | 50,9 → 57,5 | **36,73** → 34,33 | 54,42 → 52,24 | 6 → **0** trên 154 |
-| new226 | 58 → 42 | 37 → 21 | 61,1 → 66,7 | **37,18** → 30,00 | 46,79 → 37,14 | 0 → 0 trên 9 |
-| Cohort C | 4 → 3 | 20 → 4 | 16,7 → 42,9 | 16,00 → **18,18** | 20,00 → 24,24 | 9 → **0** trên 76 |
-| Gộp ba tập test | 89 → 68 | 83 → 42 | 51,7 → 61,8 | **34,97** → 30,43 | 46,37 → 40,72 | 15 → **0** trên 239 |
+**Strict F1 (%) của `duo` với bốn cách dùng VLM:**
 
-- **VLM vẫn xóa hết báo nhầm trên clip bình thường**, nhưng nay làm Strict F1 giảm 4,5 điểm (khoảng tin cậy 95%: -8,2 đến -1,1).
-- **Lý do:** YOLO đã tốt hơn nên phần VLM loại nhầm lộ rõ hơn. Trên validation, 8/47 báo động đúng bị VLM chấm xác suất bằng 0, nên đổi ngưỡng không cứu được.
-- **Cả luồng có VLM vẫn hơn bản trước:** 30,43% so với 25,84% khi gộp ba tập test (+4,6 điểm, khoảng tin cậy 95%: +0,2 đến +9,3).
+| Tập | Chỉ YOLO | VLM cách cũ | VLM mới, chỉ lọc | **VLM mới, có nhánh nghi ngờ yếu** |
+|---|---:|---:|---:|---:|
+| Validation | 46,46 | 40,00 | 45,50 | **49,74** |
+| SO-TAD, xe với xe | 36,73 | 34,33 | 40,00 | **40,79** |
+| new226 | 37,18 | 30,00 | 37,50 | **40,13** |
+| Cohort C | 16,00 | 18,18 | **21,05** | 19,51 |
+| Gộp ba tập test | 34,97 | 30,43 | 36,93 | **38,67** |
+| SO-TAD, nhóm phụ | 15,47 | 14,94 | 16,76 | **27,14** |
 
-Kết quả trước đó, với `motion_s2` và cùng ngưỡng VLM. Cách nhìn và ngưỡng 1% chọn trên validation, khóa trước khi chấm các tập còn lại:
+**Chi tiết, chỉ YOLO → luồng đầy đủ đang dùng:**
 
-| Tập | Đúng | Báo nhầm | Precision (%) | Strict F1 (%) | F1 cửa sổ 2 giây (%) | Clip bình thường bị báo |
-|---|---:|---:|---:|---:|---:|---:|
-| Validation | 38 → 31 | 33 → 14 | 53,5 → 68,9 | 38,97 → 36,69 | 46,15 → 46,15 | 0 → 0 trên 10 |
-| SO-TAD, xe với xe | 21 → 21 | 33 → 20 | 38,9 → 51,2 | 28,38 → **31,11** | 48,65 → **51,85** | 9 → **0** trên 154 |
-| new226 | 46 → 35 | 62 → 31 | 42,6 → 53,0 | **28,31** → 24,73 | **40,00** → 35,34 | 0 → 0 trên 9 |
-| Cohort C | 2 → 2 | 24 → 3 | 7,7 → 40,0 | 7,69 → **12,90** | 15,38 → **19,35** | 13 → **0** trên 76 |
-| SO-TAD, nhóm phụ | 14 → 13 | 48 → 38 | 22,6 → 25,5 | 14,29 → 14,05 | 39,80 → 38,92 | không có |
+| Tập | Đúng | Báo nhầm | Precision (%) | F1 cửa sổ 2 giây (%) | Clip bình thường bị báo |
+|---|---:|---:|---:|---:|---:|
+| Validation | 46 → 48 | 28 → 21 | 62,2 → 69,6 | 53,54 → 54,92 | 0 → 0 trên 10 |
+| SO-TAD, xe với xe | 27 → 31 | 26 → 27 | 50,9 → 53,4 | 54,42 → 57,89 | 6 → **0** trên 154 |
+| new226 | 58 → 64 | 37 → 38 | 61,1 → 62,7 | 46,79 → 48,90 | 0 → 0 trên 9 |
+| Cohort C | 4 → 4 | 20 → 11 | 16,7 → 26,7 | 20,00 → 29,27 | 9 → **1** trên 76 |
+| Gộp ba tập test | 89 → 99 | 83 → 76 | 51,7 → 56,6 | 46,37 → 50,00 | 15 → **1** trên 239 |
+| SO-TAD, nhóm phụ | 14 → 27 | 33 → 38 | 29,8 → 41,5 | 35,36 → 50,25 | không có |
 
-- **VLM giảm báo nhầm rõ rệt.** Trên ba tập test, số clip bình thường bị báo giảm từ 22 xuống 0 trên 239 clip.
-- **F1 không tăng chắc chắn.** Gộp ba tập test, Strict F1 đổi -0,5 điểm (khoảng tin cậy 95%: -3,8 đến +2,9). Riêng SO-TAD +2,7 (-1,1 đến +7,0), new226 -3,6 (-8,3 đến +0,8).
-- **VLM loại nhầm một số vụ thật**, nhiều nhất ở new226 (11 vụ), và không cứu được vụ YOLO bỏ sót.
-- **Có thêm độ trễ:** phải chờ 1,6 giây để đủ hình, cộng khoảng 2,3 giây xử lý trên GPU T4. Độ trễ trong các bảng tính tại lúc YOLO báo động, chưa gồm khoảng này.
-- Ba tập test đều đã mở từ trước, nên bảng này chỉ dùng để so có và không có VLM.
+- **Hơn rõ so với cách dùng VLM cũ:** gộp ba tập test tăng 8,2 điểm (khoảng tin cậy 95%: +2,8 đến +13,7).
+- **So với chỉ YOLO thì tăng 3,7 điểm nhưng chưa chắc chắn** (-1,2 đến +8,4). Nếu chỉ lọc, không có nhánh nghi ngờ yếu, mức tăng là 2,0 điểm (+0,1 đến +4,1).
+- **Nhánh nghi ngờ yếu giúp nhiều nhất ở nhóm phụ** (xe hai bánh, người đi bộ, xe tự gây tai nạn): +11,7 điểm so với chỉ YOLO (+4,7 đến +19,1). Trên ba tập chính, lợi ích riêng của nhánh này chưa rõ: +1,7 (-2,9 đến +6,3).
+- **Vì sao cách cũ kém:** khung phóng to quá rộng nên chỗ va chạm chỉ chiếm một góc, các ảnh cách nhau 0,4 giây dễ nhảy qua lúc chạm, và câu hỏi nhắc sẵn rằng xe chạy sát nhau không phải va chạm.
+- **Có thêm độ trễ:** phải chờ 0,8 giây để đủ hình, cộng khoảng 2,3 giây xử lý trên GPU T4. Độ trễ trong các bảng tính tại lúc YOLO báo động, chưa gồm khoảng này.
+- Khoảng tin cậy tính bằng bootstrap theo camera hoặc video gốc, 5.000 lần. Các tập test đều đã mở từ trước, chỉ dùng để so các cách dùng VLM.
 
 ## Giới hạn
 
@@ -152,7 +155,8 @@ Kết quả trước đó, với `motion_s2` và cùng ngưỡng VLM. Cách nhì
 - Clip bình thường còn ít: 79 clip train, 10 clip validation, 9 clip trong new226.
 - Quy tắc được chọn nghỉ 30 giây sau mỗi lần báo, gần bằng độ dài một clip. Trên video dài, số báo nhầm có thể khác.
 - Mỗi cấu hình chỉ train một lần với một seed.
-- Ngưỡng 1% của VLM rất thấp nên dễ đổi kết luận khi ảnh khác đi chút ít. Một báo động trong demo có xác suất 0,5% khi chấm hàng loạt nhưng 2,0% khi chạy từ video gốc.
+- Ngưỡng 1,85% của VLM rất thấp nên dễ đổi kết luận khi ảnh khác đi chút ít.
+- Một cảnh báo nhầm có thể làm mất vụ thật ngay sau đó, vì hệ thống nghỉ 30 giây. Ví dụ `ALFF5620ljk_8_00`: báo nhầm ở giây 4,44 nên bỏ lỡ va chạm ở giây 8,1.
 - "Gửi cảnh báo" hiện là in ra màn hình và ghi vào `events.jsonl`, chưa nối với tin nhắn hay hệ thống ngoài.
 
 ## Cấu trúc
@@ -172,7 +176,8 @@ kaggle/train/            chạy bước 2 và 3 trên Kaggle (GPU T4 x2)
 kaggle/prepare_960/, clips_960/, train_3/   vòng 3 với ảnh 960
 kaggle/prepare_syn/, train_4/, duo_test/    vòng 4: clip mô phỏng, train, chấm cặp được chọn
 kaggle/new_test/, so_tad/                   chuẩn bị và chấm tập test SO-TAD
-kaggle/verify/, verify_test/                chọn cách dùng VLM, rồi so có và không có VLM
+kaggle/verify/, verify_test/                cách dùng VLM đầu tiên
+kaggle/verify_2/, vlm_test_2/, demo/        chọn lại cách dùng VLM, chấm test, chạy demo
 tests/                   kiểm phần logic, không cần GPU
 docs/                    sơ đồ và báo cáo PDF
 reference/               tài liệu tham khảo và thuật ngữ
@@ -195,7 +200,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -X utf8 src/predict_video.py video.mp4 --run outputs/duo
 ```
 
-Lệnh trên chỉ chạy YOLO và quy tắc k/n. Thêm `--verify` để chạy đủ bước VLM; bước này cần `transformers` và GPU khoảng 12 GB, nên chạy trên Kaggle. Ba demo có VLM nằm trong `outputs/demo_duo/`, gồm video đã vẽ, các clip ngắn và `events.jsonl`.
+Lệnh trên chỉ chạy YOLO và quy tắc k/n. Thêm `--verify` để chạy đủ bước VLM; bước này cần `transformers` và GPU khoảng 12 GB, nên chạy trên Kaggle. Các demo có VLM nằm trong `outputs/demo_duo_vlm_2/`, gồm video đã vẽ, các clip ngắn và `events.jsonl`.
 
 **Chuẩn bị dữ liệu, train và đánh giá** chỉ chạy trên Kaggle bản miễn phí. Script trên Kaggle tự lấy code từ nhánh `yolo-only`, nên phải push code trước:
 
