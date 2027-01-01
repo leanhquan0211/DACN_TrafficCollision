@@ -245,3 +245,4 @@ Hướng tiếp theo:
   - Demo `ALFF5620ljk_8_00` nay xấu hơn bản cũ: cảnh báo nhầm ở giây 4,44 (VLM 2,5%) rồi nghỉ 30 giây, bỏ lỡ va chạm ở giây 8,1. `39Ac-6i9SVM_00` bỏ sót vụ thật ở giây 4,33 và cảnh báo nhầm ở giây 27,5. `e__4RhcKov4_00` cảnh báo đúng vụ nhưng muộn 0,77 giây.
   - 76 vụ còn sót trên validation: 55 vụ hệ thống không báo gì, trong đó 39 vụ YOLO chấm dưới 0,30 nên VLM không được hỏi; 21 vụ báo sớm, muộn hoặc sai lúc. Số vụ đúng theo nhóm: vùng va chạm rộng dưới 40 điểm ảnh 1/23, tông đuôi và quẹt ngang 5/45, cao tốc 3/33, ban đêm 8/43.
   - Hai sơ đồ PDF, README và `outputs/README.md` đã cập nhật. 26 unit test đạt.
+  - Thêm ba demo trong `outputs/demo_duo_vlm_2/`, chọn từ clip validation vì thể hiện đủ các nhánh. `OehnhIPFm4Q_04` (nên dùng để trình bày): lưu log một nghi ngờ yếu sai, rồi cảnh báo đúng sau va chạm 0,08 giây. `HZXYwgLy0RE_00`: cảnh báo đúng, sau 0,1 giây. `ZvegJ-6a3ow_00`: cảnh báo đúng vụ nhưng sau 0,56 giây, vừa quá cửa sổ 0,5 giây.
