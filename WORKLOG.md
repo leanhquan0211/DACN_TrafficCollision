@@ -114,11 +114,12 @@ Sau đó chép vào `outputs/<tên>/`, không ghi đè thư mục đã có.
 | Hai sơ đồ PDF có bước VLM | Xong |
 | Vòng 4: thêm 2.211 clip mô phỏng (`motion_mix`, `motion_pre`), rồi gộp hai mô hình | Xong, chọn `duo` |
 | Sửa cách hỏi VLM, thêm nhánh nghi ngờ yếu, chấm test | Xong |
+| Vòng 5: ảnh 960, YOLO26s và đổi seed, cùng dữ liệu `motion_mix` | Đang làm |
 | Báo cáo và slide theo hướng mới | Chưa làm, bản v142 vẫn là hướng cũ |
 
 Hướng tiếp theo:
 
-1. **Vòng 5, nếu muốn tăng điểm tiếp:** giúp YOLO thấy va chạm nhỏ và tông đuôi, quẹt ngang trên cao tốc. Ứng viên: `motion_mix` với ảnh 960 (ảnh 960 mới thử khi chưa có dữ liệu mô phỏng). Chưa có bằng chứng là sẽ hơn.
+1. **Vòng 5, đang làm:** `motion_mix_960`, `motion_mix_26` (YOLO26s) và `motion_mix_b` (đổi seed). Tiêu chí chọn ở nhật ký 01/01/2027.
 2. **Không cần làm tiếp:** rút ngắn thời gian nghỉ khi VLM không chắc. Đã tính trên validation, vẫn 48 vụ đúng, báo nhầm không giảm.
 3. **Viết báo cáo** khi người dùng yêu cầu. Dùng SO-TAD làm kết quả chính, new226 và Cohort C để đối chiếu.
 
@@ -246,3 +247,9 @@ Hướng tiếp theo:
   - 76 vụ còn sót trên validation: 55 vụ hệ thống không báo gì, trong đó 39 vụ YOLO chấm dưới 0,30 nên VLM không được hỏi; 21 vụ báo sớm, muộn hoặc sai lúc. Số vụ đúng theo nhóm: vùng va chạm rộng dưới 40 điểm ảnh 1/23, tông đuôi và quẹt ngang 5/45, cao tốc 3/33, ban đêm 8/43.
   - Hai sơ đồ PDF, README và `outputs/README.md` đã cập nhật. 26 unit test đạt.
   - Thêm ba demo trong `outputs/demo_duo_vlm_2/`, chọn từ clip validation vì thể hiện đủ các nhánh. `OehnhIPFm4Q_04` (nên dùng để trình bày): lưu log một nghi ngờ yếu sai, rồi cảnh báo đúng sau va chạm 0,08 giây. `HZXYwgLy0RE_00`: cảnh báo đúng, sau 0,1 giây. `ZvegJ-6a3ow_00`: cảnh báo đúng vụ nhưng sau 0,56 giây, vừa quá cửa sổ 0,5 giây.
+- **2027-01-01T17:22:40+07:00** — Mở vòng 5 theo yêu cầu người dùng, mục tiêu tăng Strict F1.
+  - Ba mô hình, cùng dữ liệu và 20 epoch như `motion_mix`: `motion_mix_960` (ảnh 960), `motion_mix_26` (YOLO26s, bộ tối ưu MuSGD), `motion_mix_b` (chỉ đổi seed). Bản đổi seed cho biết điểm dao động bao nhiêu do ngẫu nhiên.
+  - Căn cứ từ validation, Strict F1 trung bình quanh ngưỡng: ảnh 960 chạy một mình từng kém hơn (32,12 so với 36,75%), nên bằng chứng cho ảnh 960 yếu. Gộp thêm mô hình khác nhau thì thường tăng: cặp `duo` 46,14%, ba mô hình cao nhất 48,20%.
+  - Tiêu chí, chốt trước khi train: chỉ dùng validation, quy tắc 2/3, nghỉ 30 giây, xếp hạng bằng Strict F1 trung bình quanh ngưỡng (`steady_rule`). Ứng viên là 1, 2 hoặc 3 mô hình lấy từ `motion_s2`, `motion_mix` và ba mô hình mới. Chỉ thay `duo` khi hơn 46,14% từ 2 điểm. Ba mô hình phải hơn cặp tốt nhất từ 2 điểm mới dùng. Quy tắc VLM giữ nguyên. Khóa xong mới chấm test một lần.
+  - Notebook chỉ chấm validation, không chạy test. Ảnh 960 của clip mô phỏng tạo bằng CPU (`kaggle/prepare_syn_960/`).
+  - Còn 2,07 giờ GPU tới 07:00 ngày 02/01, chỉ đủ chạy thử 1 epoch trên 5% ảnh. Train thật sau khi quota làm mới.

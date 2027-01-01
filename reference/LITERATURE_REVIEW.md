@@ -442,3 +442,12 @@ Nguồn: độ chính xác của mô hình ngôn ngữ - thị giác giảm mạ
 
 - **Lựa chọn của đồ án:** cắt 1,6 lần hộp của YOLO, 0,2 giây một ảnh, ba câu hỏi. Các con số này không lấy từ paper.
 - **Phép kiểm:** chọn trên clip của tập train mà VLM chưa học, xác nhận trên validation.
+
+### Vòng 5: YOLO26s và ảnh 960 — 01/01/2027
+
+Nhu cầu: hệ thống chỉ đúng 1/23 vụ có vùng va chạm rộng dưới 40 điểm ảnh.
+
+Nguồn: [tài liệu YOLO26](https://docs.ultralytics.com/models/yolo26/) và [trang so sánh với YOLO11](https://docs.ultralytics.com/compare/yolo26-vs-yolo11). YOLO26s đạt 48,6 mAP trên COCO, YOLO11s đạt 47,0, kích thước gần bằng nhau. Cách gán nhãn STAL được mô tả là giúp vật nhỏ, nhưng không có AP riêng cho vật nhỏ và không có so sánh khi fine-tune. **Mức kiểm:** đã đọc hai trang tài liệu của tác giả qua công cụ tóm tắt, chưa có kiểm chứng độc lập.
+
+- **Lựa chọn của đồ án:** giữ dữ liệu và lịch học của `motion_mix`. YOLO26s dùng MuSGD như trọng số gốc nên khác cả mô hình lẫn bộ tối ưu, không tách được riêng từng phần.
+- **Phép kiểm:** Strict F1 trên validation, so thêm với bản chỉ đổi seed để biết mức dao động ngẫu nhiên.

@@ -1,0 +1,27 @@
+# Vòng 5: giống motion_mix, chỉ tăng ảnh từ 640 lên 960. Train trên hai GPU, mỗi GPU 16 ảnh.
+name: motion_mix_960
+mode: motion
+size: 960
+extra: [synthetic]
+weights: yolo11s.pt
+
+train:
+  epochs: 20
+  batch: 32
+  workers: 2
+  optimizer: SGD
+  lr0: 0.01
+  lrf: 0.05
+  cos_lr: true
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 2.0
+  mosaic: 0.5
+  close_mosaic: 5
+  scale: 0.3
+  hsv_h: 0.0
+  hsv_s: 0.0
+  hsv_v: 0.4
+  patience: 0         # chạy đủ 20 epoch, không dừng sớm
+  seed: 20261228
+  deterministic: true
