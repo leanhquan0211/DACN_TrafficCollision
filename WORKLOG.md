@@ -231,3 +231,9 @@ Hướng tiếp theo:
   - Tiêu chí, chốt trước khi chạy. Chọn trên nhóm `dev` lấy từ tập train (160 clip va chạm, 86 clip bình thường), vì VLM không học các clip này: với từng cách hoặc trung bình của hai cách, đặt ngưỡng giữ lại ít nhất 95% báo động đúng, rồi chọn cách loại được nhiều báo nhầm nhất. Hai cách phải hơn một cách từ 5 điểm phần trăm mới dùng. Sau đó xác nhận trên validation bằng Strict F1.
   - Thử thêm việc để VLM cứu báo động yếu (YOLO từ 0,30 đến 0,44) khi VLM rất chắc. Chỉ dùng nếu Strict F1 validation tăng ít nhất 2 điểm. Khóa xong mới chấm test một lần.
   - Giới hạn: YOLO đã học clip `dev` nên báo động đúng ở đó dễ hơn thực tế.
+- **2027-01-01T14:55:19+07:00** — Có kết quả thử cách hỏi VLM, khóa quy tắc mới trước khi chấm test.
+  - `dacn-yolo-verify-2`: 2,9 giờ GPU, không lỗi, chấm đủ 239 clip `dev` và 134 clip validation. `dev` còn 79 clip bình thường vì 7 clip có nền giống tập chấm đã bị loại từ trước.
+  - Theo tiêu chí đã chốt, chọn `dense` + `contact` (cắt sát hộp, 0,2 giây một ảnh, hỏi có chạm nhau không), ngưỡng 0,0185. Trên `dev`, cách này loại 66,2% báo nhầm khi giữ 95% báo động đúng; cách cũ `zoom` + `strict` không loại được gì ở cùng mức giữ. Trung bình hai cách không hơn nên không dùng.
+  - Validation: không VLM 46,46%; VLM cũ 40,00%; VLM mới chỉ lọc 45,50%; VLM mới có cứu nghi ngờ yếu (YOLO từ 0,30, VLM từ 0,95) 49,74%, đúng 48, nhầm 21. Phần cứu tăng hơn 2 điểm nên được dùng. Mức 0,95 nằm giữa vùng bằng phẳng 0,90–0,99.
+  - Chưa chắc chắn: so với không VLM, khoảng tin cậy 95% của mức tăng trên validation là -2,5 đến +9,4. Trên `dev`, phần cứu làm Strict F1 giảm (50,58 → 48,85%), nhưng YOLO đã học các clip đó.
+  - Khác sơ đồ của giảng viên một điểm: thêm nhánh nghi ngờ yếu. Báo động chính vẫn theo đúng sơ đồ. Nghi ngờ yếu mà VLM không rất chắc, hoặc VLM lỗi, thì chỉ lưu log. Chưa xem điểm test nào của cách mới.

@@ -7,7 +7,7 @@ Dò lưới quy tắc trên validation (chỉ tính số):
 So có và không có VLM với quy tắc đã khóa `RULE` (chỉ tính số):
     python src/verify.py compare --run outputs/motion_s2
 
-VLM chỉ lọc bớt báo nhầm, không cứu được vụ YOLO bỏ sót.
+VLM lọc bớt báo nhầm và cứu một số nghi ngờ yếu của YOLO. Vụ YOLO không nghi ngờ gì thì vẫn bị bỏ sót.
 """
 from __future__ import annotations
 
@@ -40,10 +40,11 @@ QUESTIONS = {
 YOLO_RULES = [dict(conf=c, k=k, n=n) for c, (k, n) in product((0.1, 0.15, 0.2, 0.3, 0.45), ((2, 3), (3, 4)))]
 THRESHOLDS = [round(i / 20, 2) for i in range(20)]      # 0 nghĩa là không lọc
 COOLDOWNS = [0.0, 1.0, 2.0, 5.0, 10.0, 30.0]
-# Khóa trên validation trước khi chấm test. Quy tắc YOLO lấy từ report.json của lần chạy; VLM nhìn vùng phóng to và chỉ được
-# loại báo động khi xác suất "có va chạm" dưới 1%. Từ SURE trở lên là chắc, ở giữa là không chắc.
-VIEW, QUESTION, SURE = "zoom", "strict", 0.5
-RULE = dict(threshold=0.01, cooldown_s=30.0)
+# Cách hỏi và ngưỡng chọn trên clip train, phần cứu chọn trên validation, khóa trước khi chấm test (kaggle/verify_2).
+# - Báo động của YOLO chỉ bị giữ lại khi xác suất "có va chạm" dưới `threshold`. Từ SURE trở lên là chắc, ở giữa là không chắc.
+# - Nghi ngờ yếu: YOLO chỉ vượt `weak_conf`. Bình thường bị bỏ qua, chỉ được cảnh báo khi VLM rất chắc, từ `rescue` trở lên.
+VIEW, QUESTION, SURE = "dense", "contact", 0.5
+RULE = dict(threshold=0.0185, cooldown_s=30.0, weak_conf=0.30, rescue=0.95)
 
 
 def yolo_rule(run: Path) -> dict:
@@ -105,12 +106,19 @@ class Verifier:
 
 
 def decide(probability: float | None) -> str:
-    """Kết luận cho một báo động. Chỉ `no_collision` bị giữ lại trong log, ba loại kia đều gửi đi."""
+    """Kết luận của VLM về một đoạn ngắn."""
     if probability is None:
         return "vlm_error"
     if probability >= SURE:
         return "collision"
     return "unsure" if probability >= RULE["threshold"] else "no_collision"
+
+
+def passes(probability: float | None, weak: bool, rule: dict) -> bool:
+    """Có gửi cảnh báo không. VLM lỗi thì làm như khi không có VLM: báo động vẫn gửi, nghi ngờ yếu thì không."""
+    if probability is None:
+        return not weak
+    return probability >= rule["rescue" if weak else "threshold"]
 
 
 class Reviewer:
@@ -119,7 +127,7 @@ class Reviewer:
     def __init__(self, verifier):
         self.verifier, self.last = verifier, float("-inf")
 
-    def review(self, time_s: float, frames, index: int, box) -> dict | None:
+    def review(self, time_s: float, frames, index: int, box, weak: bool = False) -> dict | None:
         """None nghĩa là vừa cảnh báo xong, còn trong thời gian nghỉ nên không hỏi VLM."""
         if time_s - self.last < RULE["cooldown_s"]:
             return None
@@ -128,11 +136,10 @@ class Reviewer:
         except Exception as error:                    # VLM hỏng thì vẫn phải báo
             print(f"VLM lỗi: {error}")
             probability = None
-        decision = decide(probability)
-        sent = decision != "no_collision"
+        sent = passes(probability, weak, RULE)
         if sent:
             self.last = time_s
-        return dict(time_s=round(time_s, 3), box=[round(v, 4) for v in box], vlm=probability, decision=decision, sent=sent)
+        return dict(time_s=round(time_s, 3), box=[round(v, 4) for v in box], weak=weak, vlm=probability, decision=decide(probability), sent=sent)
 
 
 def candidates(clip: dict, rules=YOLO_RULES) -> list[float]:
@@ -141,10 +148,12 @@ def candidates(clip: dict, rules=YOLO_RULES) -> list[float]:
 
 
 def confirmed(clip: dict, rule: dict) -> list[float]:
-    """Báo động của YOLO được VLM đồng ý; thời gian nghỉ tính từ lần báo đã được đồng ý."""
+    """Báo động được gửi đi sau khi VLM xem; thời gian nghỉ tính từ lần đã gửi. Không có `rescue` thì bỏ qua nghi ngờ yếu."""
+    strong = set(alerts_of(clip["times"], clip["scores"], rule["yolo"]))
+    weak = set(alerts_of(clip["times"], clip["scores"], dict(rule["yolo"], conf=rule["weak_conf"]))) if rule.get("rescue") else set()
     kept, last = [], float("-inf")
-    for t in alerts_of(clip["times"], clip["scores"], rule["yolo"]):
-        if clip["vlm"][f"{t:.4f}"] >= rule["threshold"] and t - last >= rule["cooldown_s"]:
+    for t in sorted(strong | weak):
+        if t - last >= rule["cooldown_s"] and passes(clip["vlm"][f"{t:.4f}"], t not in strong, rule):
             kept.append(t)
             last = t
     return kept
@@ -157,7 +166,7 @@ def infer(run: Path, clips: Path, splits: list[str], view: str, device: str, loc
     chosen = [c for c in json.loads((run / "scores.json").read_text(encoding="utf-8")) if c["split"] in splits]
     for number, clip in enumerate(chosen, 1):
         clip["vlm"] = {}
-        times = candidates(clip, [yolo_rule(run)] if locked else YOLO_RULES)
+        times = candidates(clip, [yolo_rule(run), dict(yolo_rule(run), conf=RULE["weak_conf"])] if locked else YOLO_RULES)
         if times:
             files = sorted((clips / "clips" / clip["clip_id"]).glob("*.jpg"))
             if len(files) != len(clip["times"]):
@@ -201,7 +210,7 @@ def compare(run: Path) -> dict:
         chosen = [c for c in clips if c["split"] == split]
         report["results"][split] = {
             name: {key: summarize(chosen, rule, window, alerts=confirmed) for key, window in (("strict", WINDOW_S), ("window_2s", 2.0))}
-            for name, rule in (("yolo", dict(locked, threshold=0.0)), ("yolo_vlm", locked))}
+            for name, rule in (("yolo", dict(locked, threshold=0.0, rescue=None)), ("vlm_filter", dict(locked, rescue=None)), ("yolo_vlm", locked))}
     (run / "report_compare.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 

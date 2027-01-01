@@ -49,6 +49,7 @@ def main() -> int:
 
     # Có VLM thì thời gian nghỉ tính từ lần cảnh báo đã gửi, nên YOLO không tự nghỉ.
     rule = AlertRule(**(verify.yolo_rule(run) if args.verify else json.loads((run / "report.json").read_text(encoding="utf-8"))["strict"]["rule"]))
+    weak_rule = AlertRule(**dict(verify.yolo_rule(run), conf=verify.RULE["weak_conf"])) if args.verify else None
     reviewer = None
     if args.verify:
         try:
@@ -72,7 +73,7 @@ def main() -> int:
         nonlocal notice
         place = alert["sample"] - (samples - len(recent))
         if reviewer:
-            event = reviewer.review(alert["time_s"], recent, place, alert["box"])
+            event = reviewer.review(alert["time_s"], recent, place, alert["box"], alert["weak"])
             if event is None:
                 return
         else:
@@ -86,7 +87,7 @@ def main() -> int:
         events.append(event)
         notice = (now, "ALERT", RED) if event["sent"] else (now, "LOG ONLY", GRAY)
         print(f"{'CẢNH BÁO' if event['sent'] else 'Lưu log '} | va chạm tại {event['time_s']:.2f} giây, vị trí {event['box']}, "
-              f"kết luận {event['decision']}, P(có) = {event['vlm']}")
+              f"kết luận {event['decision']}, P(có) = {event['vlm']}{', nghi ngờ yếu' if event.get('weak') else ''}")
 
     while True:
         ok, image = source.read()
@@ -108,8 +109,9 @@ def main() -> int:
             score, place = fuse_sample(found)
             box = (*place, score) if place and score > rule.conf else None
             place = place or [0.0, 0.0, 1.0, 1.0]
-            if rule.step(time_s, score):
-                waiting.append(dict(time_s=time_s, sample=samples - 1, box=place))
+            strong, weak = rule.step(time_s, score), bool(weak_rule and weak_rule.step(time_s, score))
+            if strong or weak:
+                waiting.append(dict(time_s=time_s, sample=samples - 1, box=place, weak=not strong))
             while waiting and (not reviewer or samples - 1 >= waiting[0]["sample"] + after):
                 finish(waiting.pop(0), time_s)
         if box:

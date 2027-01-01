@@ -188,10 +188,18 @@ class VerifyTest(unittest.TestCase):
         self.assertGreater(share["tight"], 3 * share["zoom"])
 
     def test_only_a_confident_no_is_held_back(self):
-        self.assertEqual([verify.decide(p) for p in (None, .9, .01, .0099)], ["vlm_error", "collision", "unsure", "no_collision"])
+        self.assertEqual([verify.decide(p) for p in (None, .9, .0185, .0184)], ["vlm_error", "collision", "unsure", "no_collision"])
+
+    def test_weak_suspicion_needs_a_very_sure_vlm(self):
+        rule = dict(verify.RULE, yolo=dict(conf=.44, k=1, n=1), cooldown_s=0.0)
+        scores = [0, .35, 0, .35, 0, .5, 0, .5]
+        item = dict(times=list(range(8)), scores=scores, vlm={"1.0000": .94, "3.0000": .96, "5.0000": .02, "7.0000": .01})
+        self.assertEqual(verify.confirmed(item, rule), [3, 5])
+        self.assertEqual(verify.confirmed(item, dict(rule, rescue=None)), [5])
+        self.assertEqual([verify.passes(None, weak, rule) for weak in (False, True)], [True, False])
 
     def test_live_review_matches_offline_scoring(self):
-        answers = {1.0: .001, 3.0: .02, 20.0: .9, 40.0: 0.0, 41.0: None}
+        answers = {1.0: .001, 3.0: .03, 20.0: .9, 40.0: 0.0, 41.0: None}
         frames, seen = [np.zeros((90, 160, 3), np.uint8)] * 5, []
 
         class Fake:
@@ -207,7 +215,7 @@ class VerifyTest(unittest.TestCase):
         self.assertEqual([e and e["decision"] for e in events], ["no_collision", "unsure", None, "no_collision", "vlm_error"])
         offline = dict(times=list(answers), scores=[0] * 5, vlm={f"{t:.4f}": 1.0 if p is None else p for t, p in answers.items()})
         with mock.patch.object(verify, "alerts_of", return_value=list(answers)):
-            self.assertEqual(verify.confirmed(offline, dict(verify.RULE, yolo={})), [e["time_s"] for e in events if e and e["sent"]])
+            self.assertEqual(verify.confirmed(offline, dict(verify.RULE, yolo={}, rescue=None)), [e["time_s"] for e in events if e and e["sent"]])
 
 if __name__ == "__main__":
     unittest.main()
