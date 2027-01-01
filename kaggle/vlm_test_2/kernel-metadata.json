@@ -1,7 +1,7 @@
 {
   "id": "laqun0211/dacn-yolo-vlm-test-2",
   "title": "DACN YOLO vlm test 2",
-  "code_file": "duo_test.py",
+  "code_file": "vlm_test_2.py",
   "language": "python",
   "kernel_type": "script",
   "is_private": true,
